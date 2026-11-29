@@ -13,7 +13,7 @@ SRI Guard는 생성이 끝난 뒤 은닉 상태 궤적을 보고 차단하는 �
 
 | 단계 | 내용 | 상태 |
 |---|---|---|
-| 0 | 원본 기본 설정(steps 32, gen 128, temperature 0)으로 SRI 신호 재현 | 스크립트 준비 |
+| 0 | 원본 기본 설정(steps 32, gen 128, temperature 0)으로 SRI 신호 재현 | 완료(통과, `results/phase0/`) |
 | 1 | 우리 생성 경로에 `ln_f` hook 이식(초기 마스크 위치 평균), 생성 결과가 바뀌지 않는지 테스트 | |
 | 2 | 파일럿: 가속 없음 / Fast-dLLM threshold / Fast-dLLM 캐시에서 탐지 AUROC, 무해 차단률 | |
 | 3 | 본 실험 "방어 없음" 실행에 hook 연동, SRI 조건 집계(사전 등록 후) | |
