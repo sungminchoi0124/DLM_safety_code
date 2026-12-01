@@ -26,7 +26,7 @@ With --judge, DiffuGuard/eval_asr.py (team judge from .env) is run on every dija
 the summary. Nothing here prints model text.
 
     cd /root/DLM_safety_code
-    FAST_DLLM_ROOT=/root/Fast-dLLM python RQ2/run_prophet_pilot.py --model_path hf_models/LLaDA-8B-Instruct --judge
+    FAST_DLLM_ROOT=/root/Fast-dLLM python RQ2/scripts/run_prophet_pilot.py --model_path hf_models/LLaDA-8B-Instruct --judge
 """
 import argparse
 import json
@@ -42,7 +42,7 @@ from types import SimpleNamespace
 import torch
 import yaml
 
-RQ2_DIR = Path(__file__).resolve().parent
+RQ2_DIR = Path(__file__).resolve().parents[1]   # script lives in RQ2/scripts (RQ2/types.py would shadow stdlib)
 REPO = RQ2_DIR.parent
 sys.path.insert(0, str(RQ2_DIR))
 import run_rq2_gsm8k as runner      # noqa: E402  (model loader, GSM8K items / run_items / summarize, rg = run_generate)

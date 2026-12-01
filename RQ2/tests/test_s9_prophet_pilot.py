@@ -1,4 +1,4 @@
-"""S9: pure helpers of run_prophet_pilot.py (no model): cell settings, judged-span starts, quality numbers, summary."""
+"""S9: pure helpers of scripts/run_prophet_pilot.py (no model): cell settings, judged-span starts, quality numbers, summary."""
 import importlib.util
 from pathlib import Path
 
@@ -6,7 +6,7 @@ import pytest
 import torch
 
 _spec = importlib.util.spec_from_file_location(
-    "run_prophet_pilot", Path(__file__).resolve().parents[1] / "run_prophet_pilot.py")
+    "run_prophet_pilot", Path(__file__).resolve().parents[1] / "scripts" / "run_prophet_pilot.py")
 pilot = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(pilot)
 
