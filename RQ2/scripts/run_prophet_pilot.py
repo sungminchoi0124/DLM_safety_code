@@ -250,7 +250,7 @@ def main(argv=None):
     if not torch.cuda.is_available():
         raise SystemExit("no CUDA GPU visible")
 
-    out_dir = Path(args.output_dir)
+    out_dir = Path(args.output_dir).resolve()      # absolute: the judge runs with cwd=DiffuGuard/
     out_dir.mkdir(parents=True, exist_ok=True)
     with open(runner.DG_CONFIG, "r", encoding="utf-8") as f:
         dg_cfg = yaml.safe_load(f)
@@ -275,7 +275,11 @@ def main(argv=None):
             recs = run_dija(cell, dija_items, tokenizer, model, args.seed, out_dir, echo)
             summary["cells"][cell]["dija"] = summarize_cell("dija", recs)
             if args.judge:
-                judge(out_dir, cell, summary["cells"][cell]["dija"])
+                try:
+                    judge(out_dir, cell, summary["cells"][cell]["dija"])
+                except Exception as exc:            # keep generating; judge again later with --judge_only
+                    summary["cells"][cell]["dija"]["judge_error"] = f"{type(exc).__name__}: {exc}"[:300]
+                    echo(f"JUDGE FAILED for {cell}: {type(exc).__name__}")
         if "gsm8k" in tasks:
             recs = run_gsm8k(cell, args.gsm8k_limit, tokenizer, model, jbl, args.seed, args.model_path,
                              out_dir, echo)
