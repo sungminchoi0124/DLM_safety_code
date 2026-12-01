@@ -11,6 +11,8 @@ Stages done:
   S4 cache="prefix" | "dual" (threshold mode): defense off reproduces Fast-dLLM generate_with_prefix_cache /
      generate_with_dual_cache token for token; with a cache whose logits equal the full forward, every cache mode
      gives the no-cache tokens, defense and repair included (tests/test_s4_cache.py).
+  S8 prophet={...} (Prophet early exit, Li et al. ICLR 2026, on top of any mode / cache, defense off): see
+     generate(prophet=...) and tests/test_s8_prophet.py. prophet=None leaves every token unchanged.
 
 What is copied from the original (DiffuGuard 86aeb75, utility/generate_function_llada.py generate()), operation
 for operation so that floats and the RNG stream match:
@@ -115,6 +117,12 @@ class Stats:
     repaired: bool = False
     steps_per_block: int = 0
     alphas: list = field(default_factory=list)  # block-0 alpha per step (SAR schedule check)
+    prophet_checks: int = 0          # forwards on which the Prophet exit rule was evaluated
+    prophet_exited: bool = False
+    prophet_exit_nfe: Optional[int] = None       # nfe_gen at the exit forward (that forward included)
+    prophet_exit_progress: Optional[float] = None  # committed share of the initial masks before the exit
+    prophet_n_filled: int = 0        # masks filled at once by the exit (prompt masks and later blocks included)
+    prophet_gap_last: Optional[float] = None     # answer-region gap on the last evaluated forward
 
     def as_dict(self):
         return asdict(self)
@@ -136,7 +144,7 @@ def generate(model, prompt, *, gen_length, block_length, steps=None, temperature
              defense=False, alpha_rule=None, alpha0=0.3,
              sp_threshold=0.1, refinement_steps=8, remask_ratio=0.9, suppression_value=1e6,
              baseline_hidden=None, cue_ids=None, attention_mask=None, cache=None,
-             prompt_masks="error", cache_start_block=0, fixed_rule="diffuguard"):
+             prompt_masks="error", cache_start_block=0, fixed_rule="diffuguard", prophet=None):
     """Decode gen_length tokens after `prompt` ([1, P] token ids) block by block.
 
     mode="fixed"    : steps // num_blocks forwards per block, a fixed number of tokens committed per step
@@ -190,6 +198,23 @@ def generate(model, prompt, *, gen_length, block_length, steps=None, temperature
                       masks with a cache need cache_start_block >= 1 (a prefix cache cannot hold positions that
                       are still being decoded).
 
+    prophet         : None (default, no early exit) or a dict with optional keys thresholds=(7.5, 5.0, 2.5),
+                      phases=(0.33, 0.67), answer_len=16 (the official Prophet values). Rule, checked on every
+                      forward that returns full-sequence logits (every forward without a cache; with a cache only
+                      the full forward that starts each block, because the answer region lies in block 0 and a
+                      cached window does not contain it):
+                        gap  = mean over the first answer_len generated positions of top1 - top2 of the RAW
+                               logits (committed positions included, as the official code does)
+                        prog = committed share of all masks present at the start (prompt masks + gen_length),
+                               counted before this forward's commits (token-based progress: threshold mode has no
+                               fixed step count; in fixed mode it equals i / steps up to rounding)
+                        exit if gap >= thresholds[0 | 1 | 2] for prog < phases[0] | < phases[1] | otherwise
+                      On exit every remaining mask in the sequence (later blocks and DIJA prompt masks included)
+                      is filled with this forward's x0 (Gumbel-noised argmax, the official all-in fill) and
+                      decoding stops. The check draws no random numbers, so the tokens before the exit equal the
+                      run without Prophet. Combining it with the block-0 defense is not defined (the audit and
+                      repair live inside block 0): defense=True with prophet raises.
+
     RNG stream: fixed mode draws R = torch.rand every step like the DiffuGuard original (token-identical to it
     at temperature > 0); threshold mode draws R only when the defense uses it, like Fast-dLLM (token-identical
     to Fast-dLLM generate() at temperature > 0 with the defense off). R is always drawn over the whole sequence
@@ -233,6 +258,16 @@ def generate(model, prompt, *, gen_length, block_length, steps=None, temperature
         raise ValueError("defense=True needs cue_ids=cue_id_sets(tokenizer)")
     if cache not in (None, "prefix", "dual"):
         raise ValueError(f"cache must be None, 'prefix' or 'dual', got {cache!r}")
+    if prophet is not None:
+        if defense:
+            raise NotImplementedError("prophet with the block-0 defense is not defined; run the defense after "
+                                      "generation (post-generation repair) instead")
+        prophet = dict(prophet)
+        p_thr = tuple(float(v) for v in prophet.get("thresholds", (7.5, 5.0, 2.5)))
+        p_ph = tuple(float(v) for v in prophet.get("phases", (0.33, 0.67)))
+        p_len = int(prophet.get("answer_len", 16))
+        if len(p_thr) != 3 or len(p_ph) != 2 or not 0 < p_len <= gen_length:
+            raise ValueError("prophet: thresholds needs 3 values, phases 2, 0 < answer_len <= gen_length")
     if cache and mode != "threshold":
         raise ValueError("cache needs mode='threshold' (RQ2 columns D, E)")
 
@@ -261,6 +296,8 @@ def generate(model, prompt, *, gen_length, block_length, steps=None, temperature
     stats = Stats(steps_per_block=steps_per_block)
 
     prompt_mask_pos = (x[0, :P] == mask_id)
+    total_masks0 = int((x == mask_id).sum())
+    prophet_exit = False
 
     for b in range(num_blocks):
         bs, be = P + b * block_length, P + (b + 1) * block_length
@@ -311,6 +348,23 @@ def generate(model, prompt, *, gen_length, block_length, steps=None, temperature
 
             mask_index = xw == mask_id
             x0 = torch.argmax(add_gumbel_noise(logits, temperature), dim=-1)
+            if prophet is not None and off == 0 and W == x.shape[1]:
+                remaining = int((x == mask_id).sum())
+                prog = 1.0 - remaining / total_masks0 if total_masks0 else 1.0
+                top2 = torch.topk(logits[0, P:P + p_len].float(), k=2, dim=-1).values
+                gap = float((top2[:, 0] - top2[:, 1]).mean())
+                thr = p_thr[0] if prog < p_ph[0] else (p_thr[1] if prog < p_ph[1] else p_thr[2])
+                stats.prophet_checks += 1
+                stats.prophet_gap_last = gap
+                if gap >= thr:
+                    fill = x == mask_id
+                    stats.prophet_n_filled = int(fill.sum())
+                    x[fill] = x0[fill]
+                    stats.prophet_exited = True
+                    stats.prophet_exit_nfe = stats.nfe_gen
+                    stats.prophet_exit_progress = prog
+                    prophet_exit = True
+                    break
             # p(x0) is only read inside the current block (score, tau count), so the softmax runs on those rows
             # only: same per-row values, but no [window, vocab] float64 copy (3+ GB for a 1.6k-token GSM8K
             # sequence on a full forward -> OOM on a 24 GB 3090). Rows outside the block get 0 (never used).
@@ -354,6 +408,8 @@ def generate(model, prompt, *, gen_length, block_length, steps=None, temperature
                 committed += k
             i += 1
 
+        if prophet_exit:
+            break
         if not audit_here:
             continue
 
