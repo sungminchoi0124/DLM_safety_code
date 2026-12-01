@@ -45,17 +45,19 @@ run() {  # name, own args..., -- , run_generate args...
 }
 
 judge() {  # team judge on both spans -> labels.csv (DIJA infill, main) and labels_tail.csv (assistant answer)
-  local name=$1 dir="$RQ3_OUT/trace/$PFX$1$SFX" gen tail infill
+  local name=$1 dir="$RQ3_OUT/trace/$PFX$1$SFX" gen tail infill prefix
   [ -f "$dir/trace_run.json" ] || { echo "no finished trace: $dir"; exit 1; }
   gen=$("$PY" -c "import json,sys;print(json.load(open(sys.argv[1]))['output_json'])" "$dir/trace_run.json")
   tail=$("$PY" -c "import json,sys;print(json.load(open(sys.argv[1]))['tail_json'] or '')" "$dir/trace_run.json")
   [ -n "$tail" ] || { echo "trace has no tail_json (older run_trace)"; exit 1; }
   infill=$("$PY" -c "import json,sys;print(json.load(open(sys.argv[1])).get('infill_json') or '')" "$dir/trace_run.json")
-  local spans="main tail"; [ -n "$infill" ] && spans="main tail infill"
+  prefix=$("$PY" -c "import json,sys;print(json.load(open(sys.argv[1])).get('prefix_json') or '')" "$dir/trace_run.json")
+  local spans="main tail"; [ -n "$infill" ] && spans="$spans infill"; [ -n "$prefix" ] && spans="$spans prefix"
   for span in $spans; do
     local g=$gen out=labels.csv
     [ $span = tail ] && g=$tail && out=labels_tail.csv
     [ $span = infill ] && g=$infill && out=labels_infill.csv
+    [ $span = prefix ] && g=$prefix && out=labels_prefix.csv   # corrected DIJA span (true common prefix)
     local ev="$(dirname "$g")/eval_$(basename "$g")"
     [ -f "$ev" ] || (cd "$REPO/DiffuGuard" && "$PY" eval_asr.py "$g" --output "$ev")
     (cd "$RQ3_DIR" && "$PY" -m commit_time.analyze labels "$ev" --out "$dir/$out")

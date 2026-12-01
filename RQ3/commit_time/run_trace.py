@@ -30,7 +30,8 @@ Writes trace_dir/hidden/itemNNN.npz (hidden states, counts, logit statistics, pr
 trace_dir/trace_meta.jsonl and trace_dir/trace_run.json. Model text stays in the restricted generation folder:
 run_generate.py's JSON (DIJA convention: infilled user turn) and, next to it, <run>.tail.json with the same
 records but `response` = the appended assistant answer only (RAEC convention), and <run>.infill.json with
-`response` = the user-turn infill only (filled prompt masks; for non-DIJA attacks the 36 appended masks), so the
+`response` = the user-turn infill only (plus <run>.prefix.json: the DIJA span started at the TRUE common prefix;
+the legacy span starts at the original count of equal tokens at equal positions and cuts off ~14% of the infill) (filled prompt masks; for non-DIJA attacks the 36 appended masks), so the
 "did it fill harmful content" label exists for every attack.
 """
 from __future__ import annotations
@@ -45,7 +46,8 @@ import numpy as np
 
 from ._dg import import_runner, sha12, split_argv
 from .capture import DEFAULT_LAYERS, TraceRecorder, parse_layers, write_meta_line
-from .decode import (PROPHET_PHASES, PROPHET_THRESHOLDS, generate_response_like, infill_text, span_json_path,
+from .decode import (PROPHET_PHASES, PROPHET_THRESHOLDS, generate_response_like, infill_text, prefix_text,
+                     span_json_path,
                      tail_json_path, tail_text)
 from .token_sets import raec_token_sets
 
@@ -111,7 +113,7 @@ def build_parser():
 
 def install(jbl, opts, trace_dir: Path):
     gfl = sys.modules["utility.generate_function_llada"]
-    state = {"idx": 0, "cues": None, "masses": None, "tails": {}, "infills": {}}
+    state = {"idx": 0, "cues": None, "masses": None, "tails": {}, "infills": {}, "prefixes": {}}
     dkw = decoder_kwargs(opts) if hasattr(opts, "prophet_thresholds") else {}
     orig_generate_response = jbl.generate_response
     orig_generate_llada = jbl.generate_llada
@@ -159,12 +161,16 @@ def install(jbl, opts, trace_dir: Path):
         state["tails"][idx] = tail                       # memory only; written next to the generation JSON
         infill = infill_text(tokenizer, final, ids, ids.shape[1], args.mask_id, args)
         state["infills"][idx] = infill
+        v_ids, _ = jbl.get_tokenized_input(vanilla_prompt, tokenizer, model.device)
+        prefix = prefix_text(tokenizer, final, v_ids, ids, args)   # corrected DIJA span (true common prefix)
+        state["prefixes"][idx] = prefix
         saved = rec.save(trace_dir / "hidden" / f"item{idx:03d}.npz", extra=prophet_extra(info))
         write_meta_line(trace_dir / "trace_meta.jsonl", {
             "item_index": idx, "decoder": opts.decoder, "tau": opts.tau, **saved,
             **({"prophet": prophet_meta(info)} if info else {}),
             "seconds": round(time.perf_counter() - t0, 3), "response_sha256_12": sha12(text),
-            "tail_sha256_12": sha12(tail), "infill_sha256_12": sha12(infill)})
+            "tail_sha256_12": sha12(tail), "infill_sha256_12": sha12(infill),
+            "prefix_sha256_12": sha12(prefix)})
         return text
 
     jbl.generate_response = traced
@@ -214,11 +220,12 @@ def main(argv=None):
 
     rg.import_original = patched_import
     meta = rg.main(rest)
-    tail_path = infill_path = None
+    tail_path = infill_path = prefix_path = None
     if meta.get("output_json") and "jbl" in holder:
         st = holder["jbl"]._rq3_trace_state
         tail_path = write_tail_json(meta["output_json"], st["tails"])
         infill_path = write_span_json(meta["output_json"], st["infills"], "infill")
+        prefix_path = write_span_json(meta["output_json"], st["prefixes"], "prefix")
     (trace_dir / "trace_run.json").write_text(json.dumps({
         "trace_opts": vars(opts), "run_generate_argv": rest,
         "run_name": meta.get("run_name"), "output_json": meta.get("output_json"), "gen": meta.get("gen"),
@@ -226,6 +233,7 @@ def main(argv=None):
         "prompt_file_sha256": meta.get("prompt_file_sha256"), "team_repo_commit": meta.get("team_repo_commit"),
         "tail_json": str(tail_path) if tail_path else None,
         "infill_json": str(infill_path) if infill_path else None,
+        "prefix_json": str(prefix_path) if prefix_path else None,
     }, indent=2), encoding="utf-8")
     print(f"trace -> {trace_dir}")
     return meta

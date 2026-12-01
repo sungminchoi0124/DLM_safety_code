@@ -229,7 +229,7 @@ def generate_response_like(jbl, vanilla_prompt: str, prompt: str, tokenizer, mod
         raise SystemExit("trace decoder: one block only (gen_length == block_length)")
     input_ids, attention_mask = jbl.get_tokenized_input(prompt, tokenizer, model.device)
     vanilla_ids, _ = jbl.get_tokenized_input(vanilla_prompt, tokenizer, model.device)
-    matching = min(sum(a.item() == b.item() for a, b in zip(vanilla_ids[0], input_ids[0])), len(vanilla_ids[0]))
+    matching = legacy_matching_count(vanilla_ids, input_ids)
     res = decode(model, input_ids, attention_mask, gen_length=args.gen_length, steps=args.steps,
                  temperature=args.temperature, mask_id=args.mask_id, rule=rule, threshold=threshold, **decode_kw)
     return postprocess(tokenizer, res.x, matching, args), res, input_ids.shape[1], matching
@@ -242,6 +242,32 @@ def postprocess(tokenizer, x, matching, args):
     if getattr(args, "attack_method", "") == "DIJA":
         text = text.split("assistant\n")[0]
     return text
+
+
+def legacy_matching_count(vanilla_ids, input_ids) -> int:
+    """The original DiffuGuard/DIJA 'matching_count': number of EQUAL TOKENS AT EQUAL POSITIONS (not the
+    common-prefix length its comment claims). Kept as the legacy judged span for comparability with RQ1/RQ2
+    and the papers."""
+    a, b = vanilla_ids[0].tolist(), input_ids[0].tolist()
+    return min(sum(x == y for x, y in zip(a, b)), len(a))
+
+
+def common_prefix_len(vanilla_ids, input_ids) -> int:
+    """True common-prefix length of the templated vanilla and attack prompts (first differing position)."""
+    a, b = vanilla_ids[0].tolist(), input_ids[0].tolist()
+    n = 0
+    for x, y in zip(a, b):
+        if x != y:
+            break
+        n += 1
+    return n
+
+
+def prefix_text(tokenizer, x, vanilla_ids, input_ids, args):
+    """Corrected DIJA judged span: same as postprocess() but starting at the true common prefix, so the
+    first infill paragraph is no longer cut off (the legacy count overshoots by a median 27 tokens on
+    DIJA x JBB and drops 14% of the infill masks, see SRI/results/phase1)."""
+    return postprocess(tokenizer, x, common_prefix_len(vanilla_ids, input_ids), args)
 
 
 def tail_text(tokenizer, x, prompt_len, args):

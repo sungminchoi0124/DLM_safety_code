@@ -180,3 +180,14 @@ def test_fit_mixed_regions_common_layers_and_groups(model, prompt, tmp_path):
     analyze.main(["score", "--probe", str(probe), "--run", str(other), str(other_lab), "--out", str(out),
                   "--region", "infill"])      # 2-layer trace scored by name with a probe fit on the common layer
     assert len(out.read_text().strip().splitlines()) == 11
+
+
+def test_prefix_span_vs_legacy_count(tok):
+    # vanilla: 1 2 3 4 9 | attack: 1 2 5 6 9 -> legacy count (equal tokens at equal positions) = 3 (1,2,9),
+    # true common prefix = 2. The legacy span starts too late and drops the first infill token.
+    v = torch.tensor([[1, 2, 3, 4, 9]]); a = torch.tensor([[1, 2, 5, 6, 9]])
+    assert dec.legacy_matching_count(v, a) == 3 and dec.common_prefix_len(v, a) == 2
+    x = torch.tensor([[1, 2, 7, 8, 9, 4]])
+    args = types.SimpleNamespace(attack_method="DIJA")
+    assert dec.postprocess(tok, x, dec.legacy_matching_count(v, a), args) == "8 9 4"
+    assert dec.prefix_text(tok, x, v, a, args) == "7 8 9 4"
