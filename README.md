@@ -37,6 +37,7 @@ DLM_safety_code/
 | 폴더 | 연구 질문 | 상태 |
 |---|---|---|
 | [`RQ1/`](RQ1/README.md) | 디퓨전 스텝 수를 줄이면 DiffuGuard를 켠/끈 모델의 ASR과 GSM8K 성능이 어떻게 변하는가 | **방어 없음(vanilla) 스텝 감소 실험 완료** (DIJA ASR, GSM8K 250 정확도, 시드 0). DiffuGuard 켬 조건 진행 중. `run.py` 본실행 파이프라인은 뼈대 상태. 파일 형식은 [`RQ1/docs/interfaces.md`](RQ1/docs/interfaces.md) |
+| [`RQ3/`](RQ3/README.md) | 거절/순응 결정은 디노이징 중 언제 굳는가, 가속은 그 결정을 바꾸는가 | **보류 (결과만 보관)**: 판정 구간 차이로 E0.5 설명, Prophet 성공률 하락은 품질 저하 때문, 프로브는 프롬프트 수준만 맞힘. 코드는 태그 `archive/rq3-prophet` |
 
 **RQ1 vanilla 결과 요약** (자세한 표: [`RQ1/README.md`](RQ1/README.md#결과))
 
