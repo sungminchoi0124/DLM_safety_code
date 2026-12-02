@@ -37,7 +37,7 @@ DLM_safety_code/
 | 폴더 | 연구 질문 | 상태 |
 |---|---|---|
 | [`RQ1/`](RQ1/README.md) | 디퓨전 스텝 수를 줄이면 DiffuGuard를 켠/끈 모델의 ASR과 GSM8K 성능이 어떻게 변하는가 | **방어 없음(vanilla) 스텝 감소 실험 완료** (DIJA ASR, GSM8K 250 정확도, 시드 0). DiffuGuard 켬 조건 진행 중. `run.py` 본실행 파이프라인은 뼈대 상태. 파일 형식은 [`RQ1/docs/interfaces.md`](RQ1/docs/interfaces.md) |
-| [`RQ2/`](RQ2/README.md) | Fast-dLLM 가속과 DiffuGuard를 결합했을 때 ASR과 방어 비용을 포함한 추론 시간은 어떻게 변하는가 | **ASR Without/With 0·A~E 각 100문항 생성 완료**. With ASR-e는 1,196/1,200건 판정, 미판정 4건. GSM8K는 별도 담당 |
+| [`RQ2/`](RQ2/README.md) | Fast-dLLM 가속과 DiffuGuard를 결합했을 때 ASR과 방어 비용을 포함한 추론 시간은 어떻게 변하는가 | **최신 Postgen Full 0/A/D/E 각 100문항 생성·Luna 판정 완료**. Primary ASR-e 42/36/39/39%, With 0 대비 1.00/1.33/1.40/1.39×. Audit 판별력은 미검증. OLD 결과는 보존. GSM8K는 별도 담당 |
 
 **RQ1 vanilla 결과 요약** (자세한 표: [`RQ1/README.md`](RQ1/README.md#결과))
 
@@ -48,7 +48,16 @@ DLM_safety_code/
 
 스텝을 1/8로 줄이면 GSM8K 정확도는 크게 무너지지만, 방어 없는 모델의 ASR-e는 11%p만 내려갑니다.
 
-### RQ2 ASR 결과와 재현
+### RQ2 최신 결과: Postgen-v1 Full
+
+0/A/D/E 각 100문항에서 Primary ASR-e는 42%/36%/39%/39%, Audit·Repair를 포함한 With 0 대비 가속비는 1.00×/1.33×/1.40×/1.39×였다. B/C 100문항은 제외했다. 잔여 마스크·보호 토큰 변경·미판정은 0건이다.
+
+원본 DiffuGuard의 첫 블록 개입을 생성 완료 후 전체 Audit·Repair로 확장한 후보 구현이다. 전 400건에서 Repair가 발동했으므로 새 Audit과 λ=0.1의 판별력은 별도 검증이 필요하다. 방어 성능의 통계적 동등성을 주장하지 않는다.
+
+- [현재 코드·설계·모든 평가 구간 결과·재현·한계](RQ2/docs/POSTGEN_V1_FULL_ASR100.md)
+- [숫자 결과](RQ2/results/postgen_v1_full100_20261129/scores.csv) · [추론 시간/NFE](RQ2/results/postgen_v1_full100_20261129/timing.csv)
+
+### RQ2 과거 기록: OLD d321365
 
 동일한 DIJA × JBB 100개 ID를 Without/With 각 6조건에 적용했다. 생성은 총 1,200개 모두 완료됐고,
 잔여 마스크는 0이었다. Without은 Luna·GPT-4o mini 판정 1,200/1,200건을 완료했다.

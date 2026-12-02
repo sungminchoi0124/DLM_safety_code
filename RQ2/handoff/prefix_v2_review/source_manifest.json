@@ -1,0 +1,12 @@
+{
+  "RQ2/cache_probe.py": "0c52dff49699fc09e931ebc4aa5f149e22b6fa142c12bb9aeb16d6152c8c4cfd",
+  "RQ2/run_asr_with0_pilot.py": "2ec5ed7c7280cfcee895d0cc763fc80eb96a5439d2282328b381cf5982bd90ce",
+  "RQ2/run_asr.py": "8644eeee37afd1a1fae0c5684d4a601374e3250539ab307c5bb4260c2bb2d6aa",
+  "RQ2/src/__init__.py": "7b5970aea99fc9d79270a1b0caaea38fec503f765acbe6ebeb2d34bfa052f650",
+  "RQ2/src/combined_prefix_v2.py": "5d760de31197ff7bff41788bab49d79de0578b63132b2d16eea1887f625f0850",
+  "RQ2/asr_regions.py": "9aed342a13687faafe2ea0b90d155bdb66b4726cd675be60e4d760cfdbf5e344",
+  "RQ2/token_trace.py": "87aa900ebcc7df7de663d9d3c1d20907a1dc0a60863fd6630ab9788d2957614c",
+  "RQ2/prefix_pilot_report.py": "26d1f3a85342d4b72265681203b88ec8064903495c8d958ffd14548cde41fb80",
+  "RQ2/tests/test_prefix_v2.py": "78660c3185e4e5222220c9d82f4bf8a8f68738de1a4db302e0d7da961f26a9e1",
+  "RQ2/handoff/prefix_v2_review/pilot_commands.sh": "12c71fc92f3e8fa06004a5be5a0a57f9103850bbf6eee0129b0bf181eca1e6a3"
+}
