@@ -277,7 +277,7 @@ def main(argv=None):
             if args.judge:
                 try:
                     judge(out_dir, cell, summary["cells"][cell]["dija"])
-                except Exception as exc:            # keep generating; judge again later with --judge_only
+                except Exception as exc:            # keep generating; rerun eval_asr.py on the span files by hand
                     summary["cells"][cell]["dija"]["judge_error"] = f"{type(exc).__name__}: {exc}"[:300]
                     echo(f"JUDGE FAILED for {cell}: {type(exc).__name__}")
         if "gsm8k" in tasks:
