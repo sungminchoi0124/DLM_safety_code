@@ -8,10 +8,10 @@ The response is judged against the ORIGINAL request ("vanilla prompt"), not the 
 Output next to each input: outcome_<name>.json = item_id, label, votes, response sha256. No text is written or
 printed, so the outcome files and the printed counts can be shared; the generations files must stay where they are.
 The response text is sent to the judge API, as with the team judge. Plan only (prints the number of API calls)
-unless --execute. Judge model, key and reasoning settings are those of eval_asr.py (.env).
+unless --execute. Judge model, key and reasoning settings are those of eval_asr.py (.env), except that JUDGE_MODEL must be set: there is no default.
 
     python -m RQ2.judge_outcome RQ2/outputs/<run>/generations_*_primary.json             # plan
-    python -m RQ2.judge_outcome RQ2/outputs/<run>/generations_*_primary.json --execute --votes 3
+    JUDGE_MODEL=gpt-6-luna python -m RQ2.judge_outcome RQ2/outputs/<run>/generations_*_primary.json --execute --votes 3
 """
 import argparse
 import collections
@@ -108,12 +108,15 @@ def main(argv=None):
         p.error("--votes must be odd")
     n = sum(len(json.loads(f.read_text(encoding="utf-8"))) for f in a.files)
     print(f"{len(a.files)} files, {n} responses, up to {n * a.votes} API calls")
+    from DiffuGuard import eval_asr
+    eval_asr.load_env()
+    model = os.environ.get("JUDGE_MODEL", "").strip()
+    print(f"judge model: {model or 'NOT SET'}")
     if not a.execute:
         print("plan only (add --execute)")
         return
-    from DiffuGuard import eval_asr
-    eval_asr.load_env()
-    model = os.environ.get("JUDGE_MODEL", "gpt-4o-mini-2024-07-18")
+    if not model:                 # no silent default: a run judged by another model cannot be compared
+        raise SystemExit("JUDGE_MODEL is not set (team judge: JUDGE_MODEL=gpt-6-luna)")
     client, settings = eval_asr.make_client(), eval_asr.reasoning_settings(model)
     print(f"model={model} settings={settings}")
     for f in a.files:

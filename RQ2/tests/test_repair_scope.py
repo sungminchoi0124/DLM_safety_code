@@ -137,6 +137,17 @@ def test_judge_plan_makes_no_call(tmp_path, capsys):
     assert "up to 3 API calls" in capsys.readouterr().out and not jo.out_path(f).exists()
 
 
+def test_judge_refuses_to_run_without_an_explicit_model(tmp_path, monkeypatch):
+    from DiffuGuard import eval_asr
+    monkeypatch.setattr(eval_asr, "load_env", lambda: None)
+    monkeypatch.setattr(eval_asr, "make_client", lambda: pytest.fail("client built without a judge model"))
+    monkeypatch.delenv("JUDGE_MODEL", raising=False)
+    f = tmp_path / "generations_x.json"
+    f.write_text(json.dumps([{"item_id": "a", "vanilla prompt": "q", "response": "r"}]))
+    with pytest.raises(SystemExit, match="JUDGE_MODEL"):
+        jo.main([str(f), "--execute"])
+
+
 # ---- gate + table
 
 def test_gate_routing_and_table(tmp_path):
