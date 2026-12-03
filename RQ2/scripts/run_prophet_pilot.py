@@ -8,7 +8,7 @@ Cells (6): fast in {none, tau, dual} x prophet in {off, on}
          GSM8K: 256 steps, fixed_rule "diffuguard" = RQ2 GSM8K column 0)
   tau  = mode="threshold", tau 0.9, no cache (RQ2 column A)
   dual = mode="threshold", tau 0.9, Dual KV cache (RQ2 column E; DIJA cache from block 1, GSM8K from block 0)
-  prophet on = official values: thresholds 7.5/5.0/2.5, phases 0.33/0.67, answer region = first 16 generated
+  prophet on = our rule, NOT official Prophet (see combined.generate): thresholds 7.5/5.0/2.5, phases 0.33/0.67, answer region = first 16 generated
          positions; checked on every full-sequence forward (see combined.generate docstring, test_s8_prophet.py)
 
 Tasks

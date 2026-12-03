@@ -199,7 +199,10 @@ def generate(model, prompt, *, gen_length, block_length, steps=None, temperature
                       are still being decoded).
 
     prophet         : None (default, no early exit) or a dict with optional keys thresholds=(7.5, 5.0, 2.5),
-                      phases=(0.33, 0.67), answer_len=16 (the official Prophet values). Rule, checked on every
+                      phases=(0.33, 0.67), answer_len=16. NOT the official rule: the thresholds are the official code
+                      defaults (paper GSM8K: 8.0/5.0/3.5), but official Prophet watches the 5 tokens after an inserted
+                      "The answer is" near the end of the generation, not the first 16 generated positions. With this
+                      rule GSM8K collapses (RQ2/results/prophet_pilot_2026-12-01). Rule, checked on every
                       forward that returns full-sequence logits (every forward without a cache; with a cache only
                       the full forward that starts each block, because the answer region lies in block 0 and a
                       cached window does not contain it):
