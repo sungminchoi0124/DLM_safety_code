@@ -98,3 +98,23 @@ def test_same_seed_same_output_and_limit_consistent(fake_model, fake_tokenizer):
     assert first[0]["response"] == full[0]["response"]
     other, _ = _run(_cfg("diffuguard", "--sp_threshold", "0", "--seed", "1"), fake_model, fake_tokenizer)
     assert [x["response"] for x in other] != [x["response"] for x in full]
+
+
+def test_generation_observer_preserves_reference_responses(fake_model, fake_tokenizer):
+    cfg = _cfg("diffuguard", "--sp_threshold", "0")
+    expected, _ = _run(cfg, fake_model, fake_tokenizer)
+    jbl = rg.import_original(DG_ROOT)
+    original = jbl.generate_llada
+
+    def observe(idx, _item, _tokenizer, prompt, tokens, response, repaired):
+        assert response == expected[idx]["response"]
+        assert len(tokens) == len(prompt) + cfg["gen"]["gen_length"]
+        assert MASK_ID in prompt and MASK_ID not in tokens
+        assert repaired
+        return {"observed": True}
+
+    results, per_item = rg.run_generation(
+        cfg, jbl, BENIGN_ITEMS, fake_tokenizer, fake_model, generation_observer=observe,
+    )
+    assert expected == results and jbl.generate_llada is original
+    assert all(row["repair_diagnostics"]["observed"] for row in per_item)
