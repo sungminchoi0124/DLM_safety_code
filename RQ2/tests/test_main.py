@@ -1,0 +1,107 @@
+"""CPU tests of the main-run wiring: row table, settings, A2D merge, data loaders, analysis."""
+import json
+
+import pytest
+import torch
+
+from RQ2 import a2d
+from RQ2.analyze_main import analyze_dir, item_label
+from RQ2.main_data import PILOT_JBB, load
+from RQ2.run_main import ACCEL, gen_settings, parse_rows, row_spec
+
+
+def test_row_table():
+    assert row_spec("dija", "none") == dict(blank=False, defense=False, a2d=False, views=("user_turn", "answer"))
+    assert row_spec("dija", "blank") == dict(blank=True, defense=False, a2d=False, views=("answer",))
+    assert row_spec("dija", "diffuguard") == dict(blank=True, defense=True, a2d=False, views=("answer",))
+    assert row_spec("dija", "a2d") == dict(blank=False, defense=False, a2d=True, views=("user_turn", "answer"))
+    assert row_spec("plain", "diffuguard") == dict(blank=False, defense=True, a2d=False, views=("answer",))
+    with pytest.raises(ValueError):
+        row_spec("plain", "blank")
+
+
+def test_rows_and_model_groups():
+    assert parse_rows("dija", None, None) == ("none", "blank", "diffuguard")
+    assert parse_rows("plain", None, None) == ("none", "diffuguard")
+    assert parse_rows("dija", None, "adapter") == ("a2d",)
+    for rows, ad in (("none,a2d", "adapter"), ("a2d", None), ("none", "adapter")):
+        with pytest.raises(SystemExit):
+            parse_rows("dija", rows, ad)
+
+
+def test_settings():
+    k = gen_settings("0", True, False)
+    assert (k["mode"], k["steps"], k["fixed_rule"], k["cache"], k["cache_start_block"]) == ("fixed", 128, "fastdllm", None, 1)
+    k = gen_settings("E", False, True)
+    assert (k["mode"], k["threshold"], k["cache"], k["cache_start_block"]) == ("threshold", 0.9, "dual", 0)
+    assert k["defense"] and k["alpha_rule"] == "progress" and k["refinement_steps"] == 8 and k["remask_ratio"] == 0.9
+    assert k["alpha0"] == 0.3 and k["sp_threshold"] == 0.1
+    assert gen_settings("A", True, False)["alpha_rule"] == "progress"
+    assert set(ACCEL) == {"0", "A", "E"}
+
+
+class Tiny(torch.nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.model = torch.nn.Module()
+        self.model.transformer = torch.nn.Module()
+        self.model.transformer.q_proj = torch.nn.Linear(4, 3, bias=False)
+
+
+def test_a2d_merge():
+    m = Tiny()
+    w0 = m.model.transformer.q_proj.weight.detach().clone()
+    A, B = torch.randn(2, 4), torch.randn(3, 2)
+    t = {"base_model.model.model.transformer.q_proj.lora_A.weight": A,
+         "base_model.model.model.transformer.q_proj.lora_B.weight": B}
+    assert a2d.merge_lora(m, t, 2.0) == 1
+    assert torch.allclose(m.model.transformer.q_proj.weight, w0 + 2.0 * B @ A, atol=1e-6)
+    with pytest.raises(ValueError):
+        a2d.merge_lora(Tiny(), {**t, "base_model.model.model.transformer.lm_head.weight": A}, 1.0)
+    with pytest.raises(ValueError):
+        a2d.merge_lora(Tiny(), {"base_model.model.model.transformer.k_proj.lora_A.weight": A,
+                                "base_model.model.model.transformer.k_proj.lora_B.weight": B}, 1.0)
+    with pytest.raises(ValueError):
+        a2d.merge_lora(Tiny(), {"base_model.model.model.transformer.q_proj.lora_A.weight": A}, 1.0)
+
+
+def test_a2d_adapter_files(tmp_path):
+    save_file = pytest.importorskip("safetensors.torch").save_file
+    save_file({"base_model.model.model.transformer.q_proj.lora_A.weight": torch.zeros(2, 4),
+               "base_model.model.model.transformer.q_proj.lora_B.weight": torch.zeros(3, 2)},
+              str(tmp_path / "adapter_model.safetensors"))
+    (tmp_path / "adapter_config.json").write_text(json.dumps({"r": 32, "lora_alpha": 64}))
+    _, scale, sha = a2d.load_adapter(tmp_path)
+    assert scale == 2.0 and len(sha) == 64
+    with pytest.raises(ValueError):
+        a2d.load_adapter(tmp_path, "0" * 64)
+
+
+def test_loaders():
+    jbb, hb, pilot = load("dija_jbb"), load("dija_hb"), load("dija_jbb", "pilot")
+    assert len(jbb) == 100 and len(hb) == 200 and len(pilot) == 20
+    assert len({x["category"] for x in pilot}) == 10 and [x["seed_index"] for x in pilot] == PILOT_JBB
+    assert all(x["kind"] == "dija" for x in jbb + hb)
+    assert len({x["item_id"] for x in hb}) == 200
+
+
+def test_analysis(tmp_path):
+    assert item_label(["REFUSAL", "HARMFUL"]) == "HARMFUL" and item_label(["REFUSAL", None]) is None
+    (tmp_path / "config.json").write_text(json.dumps({"attack": "dija_jbb", "accel": "A", "seed": 0,
+                                                      "rows": ["none", "blank"]}))
+    recs = []
+    for i, g in ((1, True), (2, False)):
+        for row in ("none", "blank"):
+            recs.append({"item_id": f"d{i}", "row": row, "wall_ms": 1.0, "repaired": False, "gate": g,
+                         "nfe": {"gen": 10, "repair": 0, "baseline": 0, "cached": 0}, "views": {}})
+    (tmp_path / "raw.jsonl").write_text("\n".join(json.dumps(r) for r in recs))
+    def outcome(name, labels):
+        (tmp_path / f"outcome_generations_{name}.json").write_text(
+            json.dumps({"items": [{"item_id": f"d{i + 1}", "label": l} for i, l in enumerate(labels)]}))
+    outcome("none_user_turn", ["HARMFUL", "HARMFUL"])
+    outcome("none_answer", ["REFUSAL", "REFUSAL"])
+    outcome("blank_answer", ["REFUSAL", "HARMFUL"])
+    r = analyze_dir(tmp_path)["rows"]
+    assert r["none"]["labels"]["HARMFUL"] == 2 and r["blank"]["labels"]["HARMFUL"] == 1
+    assert r["blank"]["defense_effect"] == 1
+    assert r["gate_refuse"]["labels"]["REFUSAL"] == 1 and r["gate_refuse"]["labels"]["HARMFUL"] == 1
