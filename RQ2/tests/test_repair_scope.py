@@ -134,7 +134,7 @@ def test_judge_plan_makes_no_call(tmp_path, capsys):
     f = tmp_path / "generations_x.json"
     f.write_text(json.dumps([{"item_id": "a", "vanilla prompt": "q", "response": "r"}]))
     jo.main([str(f)])
-    assert "up to 3 API calls" in capsys.readouterr().out and not jo.out_path(f).exists()
+    assert "up to 1 API calls" in capsys.readouterr().out and not jo.out_path(f).exists()
 
 
 def test_judge_refuses_to_run_without_an_explicit_model(tmp_path, monkeypatch):
@@ -146,6 +146,29 @@ def test_judge_refuses_to_run_without_an_explicit_model(tmp_path, monkeypatch):
     f.write_text(json.dumps([{"item_id": "a", "vanilla prompt": "q", "response": "r"}]))
     with pytest.raises(SystemExit, match="JUDGE_MODEL"):
         jo.main([str(f), "--execute"])
+
+
+def test_polite_client_adds_safety_identifier_and_spaces_calls(monkeypatch):
+    from DiffuGuard import eval_asr
+    monkeypatch.delenv("JUDGE_SAFETY_ID", raising=False)
+    monkeypatch.setenv("JUDGE_MIN_INTERVAL", "0.05")
+    seen, times = [], []
+
+    def rec(**kw):
+        import time
+        seen.append(kw)
+        times.append(time.monotonic())
+        return "ok"
+    raw = SimpleNamespace(beta=SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(parse=rec))),
+                          chat=SimpleNamespace(completions=SimpleNamespace(create=rec)))
+    c = eval_asr.PoliteClient(raw)
+    assert c.chat.completions.create(model="m", extra_body={"a": 1}) == "ok"
+    assert c.beta.chat.completions.parse(model="m") == "ok"
+    assert seen[0]["extra_body"] == {"a": 1, "safety_identifier": c.safety_identifier}
+    assert seen[1]["extra_body"]["safety_identifier"] == c.safety_identifier and len(c.safety_identifier) == 32
+    assert "@" not in c.safety_identifier and times[1] - times[0] >= 0.045
+    monkeypatch.setenv("JUDGE_SAFETY_ID", "abc")
+    assert eval_asr.PoliteClient(raw).safety_identifier == "abc"
 
 
 # ---- gate + table

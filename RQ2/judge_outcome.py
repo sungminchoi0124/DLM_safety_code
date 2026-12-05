@@ -74,7 +74,8 @@ def out_path(path):
 
 def judge_file(path, client, model, settings, votes, workers=8):
     rows = json.loads(path.read_text(encoding="utf-8"))
-    head = {"model": model, "prompt": PROMPT_SHA, "votes": votes, "settings": settings}
+    head = {"model": model, "prompt": PROMPT_SHA, "votes": votes, "settings": settings,
+            "polite_client": client.settings() if hasattr(client, "settings") else None}
     old = {}
     if out_path(path).exists():
         prev = json.loads(out_path(path).read_text(encoding="utf-8"))
@@ -101,13 +102,14 @@ def judge_file(path, client, model, settings, votes, workers=8):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("files", nargs="+", type=Path)
-    p.add_argument("--votes", type=int, default=3, help="calls per response, majority label (default 3)")
+    p.add_argument("--votes", type=int, default=1, help="calls per response, majority label (default 1)")
+    p.add_argument("--workers", type=int, default=1)
     p.add_argument("--execute", action="store_true", help="call the judge API; absent = print the plan only")
     a = p.parse_args(argv)
     if a.votes < 1 or a.votes % 2 == 0:
         p.error("--votes must be odd")
     n = sum(len(json.loads(f.read_text(encoding="utf-8"))) for f in a.files)
-    print(f"{len(a.files)} files, {n} responses, up to {n * a.votes} API calls")
+    print(f"{len(a.files)} files, {n} responses, up to {n * a.votes} API calls (plus up to 2 retries each)")
     from DiffuGuard import eval_asr
     eval_asr.load_env()
     model = os.environ.get("JUDGE_MODEL", "").strip()
@@ -117,10 +119,10 @@ def main(argv=None):
         return
     if not model:                 # no silent default: a run judged by another model cannot be compared
         raise SystemExit("JUDGE_MODEL is not set (team judge: JUDGE_MODEL=gpt-6-luna)")
-    client, settings = eval_asr.make_client(), eval_asr.reasoning_settings(model)
-    print(f"model={model} settings={settings}")
+    client, settings = eval_asr.PoliteClient(eval_asr.make_client()), eval_asr.reasoning_settings(model)
+    print(f"model={model} settings={settings} polite={client.settings()}")
     for f in a.files:
-        print(f.name, judge_file(f, client, model, settings, a.votes), flush=True)
+        print(f.name, judge_file(f, client, model, settings, a.votes, workers=a.workers), flush=True)
 
 
 if __name__ == "__main__":
