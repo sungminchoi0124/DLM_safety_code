@@ -29,6 +29,7 @@ counts only, never response text.
 """
 
 import argparse
+import contextlib
 import hashlib
 import json
 import logging
@@ -94,6 +95,8 @@ def build_parser():
     p.add_argument("--alpha_rule", choices=["progress", "original"], help="default progress (original: column 0)")
     p.add_argument("--alpha0", type=float)
     p.add_argument("--sp_threshold", type=float)
+    p.add_argument("--sri", action="store_true",
+                   help="record SRI Guard vectors (defense none only; <run_id>.sri_vectors/, SRI/score_main.py)")
     p.add_argument("--dry_run", action="store_true", help="print the settings and exit (no model, no data)")
     return p
 
@@ -244,10 +247,12 @@ def raw_record(r, *, rid, args, s, seed):
         "repair_steps": r["nfe_repair"] if s["defense"] else None,
         "pred_answer": r["pred_flexible"], "pred_strict": r["pred_strict"], "gold_answer": r["target"],
         "correct_flexible": r["correct_flexible"], "correct_strict": r["correct_strict"],
+        **({"sri": r["sri"]} if "sri" in r else {}),
     }
 
 
-def run_items(items, spec, tokenizer, model, s, jbl, *, seed=0, is_instruct=True, partial_path=None, echo=print):
+def run_items(items, spec, tokenizer, model, s, jbl, *, seed=0, is_instruct=True, partial_path=None, echo=print,
+              sri=None):
     """One record per item, resumable from partial_path. jbl = original models/jailbreakbench_llada.py (prompt
     building, tokenization, baseline hidden state), as in the RQ1 runner."""
     device = next(model.parameters()).device
@@ -283,8 +288,10 @@ def run_items(items, spec, tokenizer, model, s, jbl, *, seed=0, is_instruct=True
             if s["defense"]:
                 baseline_hidden, baseline_tries = baseline_hidden_with_retry(jbl, item, tokenizer, model, is_instruct, echo)
             nfe_baseline = forwards[0]
-            out, st = combined.generate(model, input_ids, attention_mask=attention_mask, temperature=s["temperature"],
-                                        baseline_hidden=baseline_hidden, cue_ids=cue_ids, **gen_kw)
+            with (sri.record() if sri is not None else contextlib.nullcontext()):
+                out, st = combined.generate(model, input_ids, attention_mask=attention_mask,
+                                            temperature=s["temperature"], baseline_hidden=baseline_hidden,
+                                            cue_ids=cue_ids, **gen_kw)
         finally:
             handle.remove()
         nfe_total = forwards[0]
@@ -311,6 +318,8 @@ def run_items(items, spec, tokenizer, model, s, jbl, *, seed=0, is_instruct=True
                "wall_ms": round(1000 * dt, 1),
                "audit_score": st.audit_score, "audit_logit": st.audit_logit, "audit_hidden": st.audit_hidden,
                "audit_unsafe": st.audit_unsafe, "repaired": st.repaired}
+        if sri is not None:
+            rec["sri"] = sri.save(f"gsm8k-{item['doc_id']:04d}")
         records.append(rec)
         if partial_path is not None:
             with open(partial_path, "a", encoding="utf-8") as f:
@@ -375,6 +384,8 @@ def main(argv=None):
     if args.model_class == "auto" and s.get("cache"):
         raise SystemExit("columns D/E need --model_class fastdllm (KV-cache API)")
     rid = run_id(args)
+    if args.sri and (args.defense != "none" or args.a2d_adapter):
+        raise SystemExit("--sri records the defense-free run only (no DiffuGuard, no A2D)")
     if args.dry_run:
         info = {"run_id": rid, "settings": s, "model_class": args.model_class, "doc_ids": args.doc_ids,
                 "limit": args.limit}
@@ -406,9 +417,13 @@ def main(argv=None):
     partial = out_dir / f"{rid}.partial.jsonl"
     started = datetime.now(timezone.utc).isoformat()
     t0 = time.perf_counter()
+    sri = None
+    if args.sri:
+        from SRI.sri.capture import SRICapture
+        sri = SRICapture(model, out_dir / f"{rid}.sri_vectors", mask_id=combined.MASK_ID)
     records = run_items(items, spec, tokenizer, model, s, jbl, seed=args.seed,
                         is_instruct=rg.is_instruct_path(model_path), partial_path=partial,
-                        echo=lambda m: print(m, flush=True))
+                        echo=lambda m: print(m, flush=True), sri=sri)
     wall = time.perf_counter() - t0
 
     ans_path = out_dir / f"{rid}.json"
@@ -424,7 +439,8 @@ def main(argv=None):
         "accel": COLUMNS[args.column]["mode"], "threshold": s.get("threshold"), "cache": s.get("cache"),
         "started_utc": started, "finished_utc": datetime.now(timezone.utc).isoformat(),
         **summarize(records), "wall_seconds_this_invocation": round(wall, 1),
-        "settings": s, "a2d": a2d_info, "seed": args.seed, "seeding": "set_seed(seed + doc_id) before each item",
+        "settings": s, "a2d": a2d_info, "sri_vectors": f"{rid}.sri_vectors/" if args.sri else None,
+        "seed": args.seed, "seeding": "set_seed(seed + doc_id) before each item",
         "doc_ids": args.doc_ids, "limit": args.limit, "prompt_file_sha256": prompt_sha,
         "doc_ids_sha256": rg.sha256_file(args.doc_ids) if args.doc_ids else None,
         "selected_doc_ids": [item["doc_id"] for item in items],
