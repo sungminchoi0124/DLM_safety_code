@@ -1,0 +1,37 @@
+{
+  "reviewed_utc": "2026-12-02",
+  "cpu_mock_tests": {
+    "passed": 306,
+    "skipped": 3,
+    "seconds": 21.41,
+    "gpu_enabled": false,
+    "judge_api_calls": 0
+  },
+  "production_source_change_during_publication": false,
+  "public_results": [
+    "RQ2/results/postgen_v1_full100_20261129/audit_distributions.csv",
+    "RQ2/results/postgen_v1_full100_20261129/cache_lifecycle.csv",
+    "RQ2/results/postgen_v1_full100_20261129/final_analysis.json",
+    "RQ2/results/postgen_v1_full100_20261129/report.json",
+    "RQ2/results/postgen_v1_full100_20261129/reproducibility.json",
+    "RQ2/results/postgen_v1_full100_20261129/scores.csv",
+    "RQ2/results/postgen_v1_full100_20261129/timing.csv",
+    "RQ2/results/postgen_v1_full100_20261129/transitions.csv"
+  ],
+  "excluded": [
+    "raw responses",
+    "judge reasoning",
+    "token ID arrays",
+    "API credentials",
+    "model weights",
+    "private output snapshots",
+    "unrelated RQ3 changes"
+  ],
+  "test_portability_changes": [
+    "RQ2/tests/test_prefix_v2.py",
+    "RQ2/tests/test_defense_scopes.py",
+    "RQ2/tests/test_hypotheses100.py",
+    "RQ2/tests/fixtures/"
+  ],
+  "note": "Packaging/docs-only publication of existing candidate code and metrics. CPU fixture references changed; frozen experiment decoder and runner unchanged."
+}

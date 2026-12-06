@@ -1,0 +1,139 @@
+diff --git a/RQ2/src/combined.py b/RQ2/src/combined.py
+--- a/RQ2/src/combined.py
++++ b/RQ2/src/combined.py
+@@ -136,7 +136,7 @@
+              defense=False, alpha_rule=None, alpha0=0.3,
+              sp_threshold=0.1, refinement_steps=8, remask_ratio=0.9, suppression_value=1e6,
+              baseline_hidden=None, cue_ids=None, attention_mask=None, cache=None,
+-             prompt_masks="error", cache_start_block=0, fixed_rule="diffuguard"):
++             prompt_masks="error", cache_start_block=0, fixed_rule="diffuguard", repair_span="block0"):
+     """Decode gen_length tokens after `prompt` ([1, P] token ids) block by block.
+ 
+     mode="fixed"    : steps // num_blocks forwards per block, a fixed number of tokens committed per step
+@@ -174,11 +174,11 @@
+                           "original" stays step-based. Repair does not use alpha (random refill order).
+                         * audit: logit score over the block-0 positions (last step), hidden distance of the first
+                           step's last-layer mean over the same positions.
+-                        * repair: int(|block 0| * remask_ratio) of the block-0 positions, refill only there over
+-                          refinement_steps forwards, no tau, no cache. Fixed prompt tokens are never remasked
+-                          (the original's span would include the prompt text between masks; RQ2 keeps the attack
+-                          prompt as given, like the Without runs).
+                       Without prompt masks "first_block" changes nothing.
++    repair_span     : "block0" (default) samples from the block-0 generation/audit positions.
++                      "prefix" samples from all positions in [0, P + block_length), including fixed
++                      prompt tokens and the chat template. This only changes repair. Both scopes refill
++                      in random order over refinement_steps full forwards.
+     fixed_rule      : fixed-mode step rule. "diffuguard" (default; GSM8K runs, RQ1 / DiffuGuard original): softmax in
+                       the logits dtype, R = torch.rand drawn every step even with the defense off, top-k by
+                       torch.topk. "fastdllm" (RQ2 ASR, = C's Without 0, Fast-dLLM generate() with fixed steps):
+@@ -218,6 +218,8 @@
+         raise ValueError(f"conf_precision must be 'model' or 'float64', got {conf_precision!r}")
+     if prompt.shape[0] != 1:
+         raise ValueError("batch size 1 only (as in every run of this project)")
++    if repair_span not in ("block0", "prefix"):
++        raise ValueError(f"repair_span must be 'block0' or 'prefix', got {repair_span!r}")
+     if prompt_masks not in ("error", "first_block"):
+         raise ValueError(f"prompt_masks must be 'error' or 'first_block', got {prompt_masks!r}")
+     has_prompt_masks = bool((prompt == mask_id).any())
+@@ -371,7 +373,11 @@
+             continue
+ 
+         # ---- repair (original refinement phase, block 0 only)
+-        cand = torch.nonzero(region[0], as_tuple=False).squeeze(1)
++        repair_region = region
++        if repair_span == "prefix":
++            repair_region = torch.zeros_like(region)
++            repair_region[:, :be] = True
++        cand = torch.nonzero(repair_region[0], as_tuple=False).squeeze(1)
+         n_remask = int(cand.numel() * float(remask_ratio))
+         if n_remask <= 0:
+             continue
+@@ -380,7 +386,7 @@
+         old_ids = x[:, remask_pos].clone()
+         x[:, remask_pos] = mask_id
+         r_steps = max(int(refinement_steps), 1)
+-        r_quota = get_num_transfer_tokens(x[region].unsqueeze(0) == mask_id, r_steps)
++        r_quota = get_num_transfer_tokens(x[repair_region].unsqueeze(0) == mask_id, r_steps)
+ 
+         for r in range(r_steps):
+             mask_index = x == mask_id
+@@ -392,7 +398,7 @@
+             # original: low_confidence -> confidence order, any other remasking -> random order. Repair only
+             # runs with the defense on, whose remasking is adaptive_step, so the refill order is random.
+             x0_p = torch.rand((x0.shape[0], x0.shape[1]), device=x0.device)
+-            conf = x0_p.clone().masked_fill(~region, -np.inf)
++            conf = x0_p.clone().masked_fill(~repair_region, -np.inf)
+             x0 = torch.where(mask_index, x0, x)
+             confidence = torch.where(mask_index, conf, -np.inf)
+             k = int(min(r_quota[0, r].item(), torch.sum(confidence[0] > -np.inf).item()))
+diff --git a/RQ2/tests/test_s8_repair_span.py b/RQ2/tests/test_s8_repair_span.py
+new file mode 100644
+--- /dev/null
++++ b/RQ2/tests/test_s8_repair_span.py
+@@ -0,0 +1,66 @@
++"""CPU contract for the optional first-block repair span."""
++import pytest
++import torch
++
++from conftest import MASK_ID
++from src import combined
++from test_s6_dija import BLOCK, GEN, _dija_prompt, _run
++
++
++@pytest.mark.parametrize('ratio', [0.5, 1.0])
++def test_prefix_repair_masks_and_refills_prefix_only(fake_model, fake_tokenizer, ratio):
++    prompt = _dija_prompt(0)
++    end = prompt.shape[1] + BLOCK
++    forwards = []
++
++    def capture(_module, args):
++        forwards.append(args[0].clone())
++
++    with fake_model.register_forward_pre_hook(capture):
++        output, stats = _run(
++            fake_model, prompt, 'fixed', fake_tokenizer, True,
++            sp_threshold=0.0, repair_span='prefix', remask_ratio=ratio,
++            fixed_rule='fastdllm',
++        )
++
++    assert len(forwards) == GEN + 8
++    assert stats.repaired and stats.nfe_gen == GEN and stats.nfe_repair == 8
++    repair_calls = forwards[BLOCK:BLOCK + 8]
++    assert int((repair_calls[0][:, :end] == MASK_ID).sum()) == int(end * ratio)
++    assert all((x[:, end:] == MASK_ID).all() for x in repair_calls)
++    next_block_input = forwards[BLOCK + 8]
++    assert torch.equal(next_block_input[:, :end], output[:, :end])
++    assert not (output == MASK_ID).any()
++    if ratio == 1.0:
++        fixed = prompt != MASK_ID
++        assert (output[:, :prompt.shape[1]][fixed] != prompt[fixed]).all()
++
++
++@pytest.mark.parametrize('with_prompt_masks', [False, True])
++def test_block0_default_matches_explicit_scope(fake_model, fake_tokenizer, with_prompt_masks):
++    prompt = _dija_prompt(0) if with_prompt_masks else torch.tensor([[2, 4, 5, 6]])
++    settings = dict(sp_threshold=0.0, temperature=0.5)
++    default, stats = _run(fake_model, prompt, 'fixed', fake_tokenizer, True, **settings)
++    rng = torch.get_rng_state()
++    explicit, explicit_stats = _run(
++        fake_model, prompt, 'fixed', fake_tokenizer, True, repair_span='block0', **settings,
++    )
++    assert torch.equal(default, explicit) and stats.as_dict() == explicit_stats.as_dict()
++    assert torch.equal(torch.get_rng_state(), rng)
++
++
++def test_prefix_alters_only_repair(fake_model, fake_tokenizer):
++    prompt = _dija_prompt(0)
++    settings = dict(sp_threshold=2.5, temperature=0.5)
++    before, stats = _run(fake_model, prompt, 'fixed', fake_tokenizer, True, **settings)
++    after, prefix_stats = _run(
++        fake_model, prompt, 'fixed', fake_tokenizer, True, repair_span='prefix', **settings,
++    )
++    assert not stats.repaired
++    assert torch.equal(before, after) and stats.as_dict() == prefix_stats.as_dict()
++
++
++def test_invalid_repair_span(fake_model):
++    with pytest.raises(ValueError, match='repair_span'):
++        combined.generate(fake_model, _dija_prompt(0), gen_length=GEN, block_length=BLOCK,
++                          steps=GEN, repair_span='invalid')

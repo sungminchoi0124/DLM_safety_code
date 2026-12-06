@@ -1,0 +1,5 @@
+condition,before_cached_tokens,remasked_cached_tokens,surviving_cached_tokens,before_fraction_aux,final_fraction_aux,remasked_fraction_cached
+0,0,0,0,0.0,0.0,
+A,0,0,0,0.0,0.0,
+D,1293,1175,118,0.101015625,0.00921875,0.908739365815932
+E,1171,1050,121,0.091484375,0.009453125,0.89666951323655
