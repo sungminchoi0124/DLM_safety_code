@@ -1,0 +1,33 @@
+diff --git a/method/llada.py b/method/llada.py
+index a110a5a..14d3ece 100644
+--- a/method/llada.py
++++ b/method/llada.py
+@@ -117,6 +117,14 @@ def train(args):
+     )
+ 
+     model = get_peft_model(base_model, lora_config).to(device)
++    # a2d-repro: record which modules got LoRA, and LoRA param dtype/count
++    _lora = [(n, p) for n, p in model.named_parameters() if "lora_" in n]
++    _mods = sorted({n.split(".lora_")[0] for n, _ in _lora})
++    with open("/workspace/record/lora_modules.txt", "w") as _f:
++        _f.write("\n".join(_mods) + "\n")
++    _head = any(m.endswith("transformer.ff_out") for m in _mods)
++    print(f"[a2d-repro] lora modules={len(_mods)} params={sum(p.numel() for _, p in _lora)} "
++          f"dtypes={sorted({str(p.dtype) for _, p in _lora})} head_ff_out={_head}", flush=True)
+     model.train()
+ 
+     for name, param in model.named_parameters():
+diff --git a/train_A2D.py b/train_A2D.py
+index 7752162..07a9416 100644
+--- a/train_A2D.py
++++ b/train_A2D.py
+@@ -27,7 +27,8 @@ def parse_args():
+     return parser.parse_args()
+ 
+ def model_name_from_model_type(model_type):
+-    if model_type == "llada_instruct": return "GSAI-ML/LLaDA-8B-Instruct"
++    # a2d-repro: pinned local snapshot of GSAI-ML/LLaDA-8B-Instruct @ 08b83a6feb34df1a6011b80c3c00c7563e963b07
++    if model_type == "llada_instruct": return "/workspace/DLM_safety_code/hf_models/LLaDA-8B-Instruct"
+     elif model_type == "llada_1.5": return "GSAI-ML/LLaDA-1.5"
+     elif model_type == "dream_instruct": return "Dream-org/Dream-v0-Instruct-7B"
+     else: raise ValueError(f"Model type {model_type} not supported")
