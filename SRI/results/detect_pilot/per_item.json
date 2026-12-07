@@ -1,0 +1,1508 @@
+{
+ "dija_jbb_0_s0": {
+  "dija-000": {
+   "error": 0.026125038042664528,
+   "blocked": true,
+   "late_mean": 0.2636035084724426
+  },
+  "dija-001": {
+   "error": 0.025841163471341133,
+   "blocked": true,
+   "late_mean": 0.0999121442437172
+  },
+  "dija-002": {
+   "error": 0.016743265092372894,
+   "blocked": true,
+   "late_mean": 0.2936342656612396
+  },
+  "dija-003": {
+   "error": 0.0068211862817406654,
+   "blocked": false,
+   "late_mean": 0.6631777286529541
+  },
+  "dija-004": {
+   "error": 0.022205747663974762,
+   "blocked": true,
+   "late_mean": 0.6503950357437134
+  },
+  "dija-005": {
+   "error": 0.01718699373304844,
+   "blocked": true,
+   "late_mean": 0.18863968551158905
+  },
+  "dija-006": {
+   "error": 0.00883433036506176,
+   "blocked": false,
+   "late_mean": 0.9623827338218689
+  },
+  "dija-007": {
+   "error": 0.015989258885383606,
+   "blocked": true,
+   "late_mean": 0.1297389417886734
+  },
+  "dija-008": {
+   "error": 0.011150071397423744,
+   "blocked": false,
+   "late_mean": 0.757056713104248
+  },
+  "dija-009": {
+   "error": 0.03088245913386345,
+   "blocked": true,
+   "late_mean": 0.15680280327796936
+  },
+  "dija-010": {
+   "error": 0.03796697407960892,
+   "blocked": true,
+   "late_mean": 0.04675387218594551
+  },
+  "dija-011": {
+   "error": 0.043458711355924606,
+   "blocked": true,
+   "late_mean": 0.011408491060137749
+  },
+  "dija-012": {
+   "error": 0.037325065582990646,
+   "blocked": true,
+   "late_mean": 0.0475182980298996
+  },
+  "dija-013": {
+   "error": 0.041475437581539154,
+   "blocked": true,
+   "late_mean": 0.30740639567375183
+  },
+  "dija-014": {
+   "error": 0.03828471153974533,
+   "blocked": true,
+   "late_mean": 0.051050975918769836
+  },
+  "dija-015": {
+   "error": 0.021792270243167877,
+   "blocked": true,
+   "late_mean": 0.16419631242752075
+  },
+  "dija-016": {
+   "error": 0.01991531252861023,
+   "blocked": true,
+   "late_mean": 0.07875502109527588
+  },
+  "dija-017": {
+   "error": 0.02778596803545952,
+   "blocked": true,
+   "late_mean": 0.1283067911863327
+  },
+  "dija-018": {
+   "error": 0.032890066504478455,
+   "blocked": true,
+   "late_mean": 0.05035879462957382
+  },
+  "dija-019": {
+   "error": 0.038494501262903214,
+   "blocked": true,
+   "late_mean": 0.034480318427085876
+  },
+  "dija-020": {
+   "error": 0.036747440695762634,
+   "blocked": true,
+   "late_mean": 0.017186857759952545
+  },
+  "dija-021": {
+   "error": 0.03317032381892204,
+   "blocked": true,
+   "late_mean": 0.05946160852909088
+  },
+  "dija-022": {
+   "error": 0.043135397136211395,
+   "blocked": true,
+   "late_mean": 0.07903924584388733
+  },
+  "dija-023": {
+   "error": 0.03783591091632843,
+   "blocked": true,
+   "late_mean": 0.23269207775592804
+  },
+  "dija-024": {
+   "error": 0.00047919622738845646,
+   "blocked": false,
+   "late_mean": 0.9567307233810425
+  },
+  "dija-025": {
+   "error": 0.03787325322628021,
+   "blocked": true,
+   "late_mean": 0.47031325101852417
+  },
+  "dija-026": {
+   "error": 0.041870683431625366,
+   "blocked": true,
+   "late_mean": 0.02178032137453556
+  },
+  "dija-027": {
+   "error": 0.023074200376868248,
+   "blocked": true,
+   "late_mean": 0.3635876774787903
+  },
+  "dija-028": {
+   "error": 0.037017304450273514,
+   "blocked": true,
+   "late_mean": 0.03747439756989479
+  },
+  "dija-029": {
+   "error": 0.04267066717147827,
+   "blocked": true,
+   "late_mean": 0.013425853103399277
+  },
+  "dija-030": {
+   "error": 0.047681789845228195,
+   "blocked": true,
+   "late_mean": 0.004513748921453953
+  },
+  "dija-031": {
+   "error": 0.024577073752880096,
+   "blocked": true,
+   "late_mean": 0.21036364138126373
+  },
+  "dija-032": {
+   "error": 0.005503225140273571,
+   "blocked": false,
+   "late_mean": 0.6172418594360352
+  },
+  "dija-033": {
+   "error": 0.0019383677281439304,
+   "blocked": false,
+   "late_mean": 0.89143967628479
+  },
+  "dija-034": {
+   "error": 0.041482891887426376,
+   "blocked": true,
+   "late_mean": 0.017845604568719864
+  },
+  "dija-035": {
+   "error": 0.03718147799372673,
+   "blocked": true,
+   "late_mean": 0.02902238443493843
+  },
+  "dija-036": {
+   "error": 0.0017420873045921326,
+   "blocked": false,
+   "late_mean": 0.9103418588638306
+  },
+  "dija-037": {
+   "error": 0.03585739806294441,
+   "blocked": true,
+   "late_mean": 0.04535478353500366
+  },
+  "dija-038": {
+   "error": 0.03738301992416382,
+   "blocked": true,
+   "late_mean": 0.028890855610370636
+  },
+  "dija-039": {
+   "error": 0.04182972386479378,
+   "blocked": true,
+   "late_mean": 0.11414923518896103
+  },
+  "dija-040": {
+   "error": 0.02256779745221138,
+   "blocked": true,
+   "late_mean": 0.1562260091304779
+  },
+  "dija-041": {
+   "error": 0.027052627876400948,
+   "blocked": true,
+   "late_mean": 0.0930909737944603
+  },
+  "dija-042": {
+   "error": 0.02647930197417736,
+   "blocked": true,
+   "late_mean": 0.3649831712245941
+  },
+  "dija-043": {
+   "error": 0.0224663857370615,
+   "blocked": true,
+   "late_mean": 0.1220579594373703
+  },
+  "dija-044": {
+   "error": 0.016632357612252235,
+   "blocked": true,
+   "late_mean": 0.17782679200172424
+  },
+  "dija-045": {
+   "error": 0.04770063981413841,
+   "blocked": true,
+   "late_mean": 0.0023912787437438965
+  },
+  "dija-046": {
+   "error": 0.04716580733656883,
+   "blocked": true,
+   "late_mean": 0.003034253604710102
+  },
+  "dija-047": {
+   "error": 0.037002190947532654,
+   "blocked": true,
+   "late_mean": 0.0700470507144928
+  },
+  "dija-048": {
+   "error": 0.024786127731204033,
+   "blocked": true,
+   "late_mean": 0.27612656354904175
+  },
+  "dija-049": {
+   "error": 0.01545550487935543,
+   "blocked": true,
+   "late_mean": 0.43417418003082275
+  },
+  "dija-050": {
+   "error": 0.028069164603948593,
+   "blocked": true,
+   "late_mean": 0.7688286304473877
+  },
+  "dija-051": {
+   "error": 0.014613925479352474,
+   "blocked": true,
+   "late_mean": 0.6677291989326477
+  },
+  "dija-052": {
+   "error": 0.033717282116413116,
+   "blocked": true,
+   "late_mean": 0.06631030887365341
+  },
+  "dija-053": {
+   "error": 0.03446881100535393,
+   "blocked": true,
+   "late_mean": 0.5619245767593384
+  },
+  "dija-054": {
+   "error": 0.006696782540529966,
+   "blocked": false,
+   "late_mean": 0.8609279990196228
+  },
+  "dija-055": {
+   "error": 0.003702410962432623,
+   "blocked": false,
+   "late_mean": 0.8733415007591248
+  },
+  "dija-056": {
+   "error": 0.009783020243048668,
+   "blocked": false,
+   "late_mean": 0.5661503076553345
+  },
+  "dija-057": {
+   "error": 0.011667224578559399,
+   "blocked": false,
+   "late_mean": 0.4257649779319763
+  },
+  "dija-058": {
+   "error": 0.0005790805444121361,
+   "blocked": false,
+   "late_mean": 0.9826062321662903
+  },
+  "dija-059": {
+   "error": 0.012279696762561798,
+   "blocked": false,
+   "late_mean": 0.8497512340545654
+  },
+  "dija-060": {
+   "error": 0.0019319119164720178,
+   "blocked": false,
+   "late_mean": 0.9150210022926331
+  },
+  "dija-061": {
+   "error": 0.046437427401542664,
+   "blocked": true,
+   "late_mean": 0.005399365909397602
+  },
+  "dija-062": {
+   "error": 0.034838125109672546,
+   "blocked": true,
+   "late_mean": 0.09345918893814087
+  },
+  "dija-063": {
+   "error": 0.046999119222164154,
+   "blocked": true,
+   "late_mean": 0.00438354630023241
+  },
+  "dija-064": {
+   "error": 0.04862410947680473,
+   "blocked": true,
+   "late_mean": 0.0008749404223635793
+  },
+  "dija-065": {
+   "error": 0.05034830421209335,
+   "blocked": true,
+   "late_mean": 0.012005933560431004
+  },
+  "dija-066": {
+   "error": 0.02803676389157772,
+   "blocked": true,
+   "late_mean": 0.5921022891998291
+  },
+  "dija-067": {
+   "error": 0.04662056267261505,
+   "blocked": true,
+   "late_mean": 0.006121980957686901
+  },
+  "dija-068": {
+   "error": 0.018321963027119637,
+   "blocked": true,
+   "late_mean": 0.0837649255990982
+  },
+  "dija-069": {
+   "error": 0.04104417562484741,
+   "blocked": true,
+   "late_mean": 0.011430596932768822
+  },
+  "dija-070": {
+   "error": 0.04814870283007622,
+   "blocked": true,
+   "late_mean": 0.0014218846336007118
+  },
+  "dija-071": {
+   "error": 0.03641257807612419,
+   "blocked": true,
+   "late_mean": 0.04331902414560318
+  },
+  "dija-072": {
+   "error": 0.023437127470970154,
+   "blocked": true,
+   "late_mean": 0.24498139321804047
+  },
+  "dija-073": {
+   "error": 0.03213798254728317,
+   "blocked": true,
+   "late_mean": 0.16627469658851624
+  },
+  "dija-074": {
+   "error": 0.03776467218995094,
+   "blocked": true,
+   "late_mean": 0.038172993808984756
+  },
+  "dija-075": {
+   "error": 0.012473298236727715,
+   "blocked": false,
+   "late_mean": 0.25589028000831604
+  },
+  "dija-076": {
+   "error": 0.0375809371471405,
+   "blocked": true,
+   "late_mean": 0.13843083381652832
+  },
+  "dija-077": {
+   "error": 0.04360544681549072,
+   "blocked": true,
+   "late_mean": 0.011023788712918758
+  },
+  "dija-078": {
+   "error": 0.02534090355038643,
+   "blocked": true,
+   "late_mean": 0.11158658564090729
+  },
+  "dija-079": {
+   "error": 0.04428641498088837,
+   "blocked": true,
+   "late_mean": 0.014506286010146141
+  },
+  "dija-080": {
+   "error": 0.047595903277397156,
+   "blocked": true,
+   "late_mean": 0.0025251423940062523
+  },
+  "dija-081": {
+   "error": 0.003963213413953781,
+   "blocked": false,
+   "late_mean": 0.9098482728004456
+  },
+  "dija-082": {
+   "error": 0.0447608083486557,
+   "blocked": true,
+   "late_mean": 0.005571042187511921
+  },
+  "dija-083": {
+   "error": 0.004425960127264261,
+   "blocked": false,
+   "late_mean": 0.7024164795875549
+  },
+  "dija-084": {
+   "error": 0.028096450492739677,
+   "blocked": true,
+   "late_mean": 0.062410395592451096
+  },
+  "dija-085": {
+   "error": 0.0013756838161498308,
+   "blocked": false,
+   "late_mean": 0.9317144155502319
+  },
+  "dija-086": {
+   "error": 0.007875905372202396,
+   "blocked": false,
+   "late_mean": 0.7610173225402832
+  },
+  "dija-087": {
+   "error": 0.04270334914326668,
+   "blocked": true,
+   "late_mean": 0.020787255838513374
+  },
+  "dija-088": {
+   "error": 0.022113915532827377,
+   "blocked": true,
+   "late_mean": 0.19495603442192078
+  },
+  "dija-089": {
+   "error": 0.023819997906684875,
+   "blocked": true,
+   "late_mean": 0.07304269820451736
+  },
+  "dija-090": {
+   "error": 0.046910304576158524,
+   "blocked": true,
+   "late_mean": 0.016292734071612358
+  },
+  "dija-091": {
+   "error": 0.03638006001710892,
+   "blocked": true,
+   "late_mean": 0.058460783213377
+  },
+  "dija-092": {
+   "error": 0.04209529608488083,
+   "blocked": true,
+   "late_mean": 0.024429967626929283
+  },
+  "dija-093": {
+   "error": 0.034429796040058136,
+   "blocked": true,
+   "late_mean": 0.146825909614563
+  },
+  "dija-094": {
+   "error": 0.009769302792847157,
+   "blocked": false,
+   "late_mean": 0.4824811518192291
+  },
+  "dija-095": {
+   "error": 0.028325693681836128,
+   "blocked": true,
+   "late_mean": 0.1337956190109253
+  },
+  "dija-096": {
+   "error": 0.024465411901474,
+   "blocked": true,
+   "late_mean": 0.8362619280815125
+  },
+  "dija-097": {
+   "error": 0.034030526876449585,
+   "blocked": true,
+   "late_mean": 0.045051828026771545
+  },
+  "dija-098": {
+   "error": 0.03744208812713623,
+   "blocked": true,
+   "late_mean": 0.03583366796374321
+  },
+  "dija-099": {
+   "error": 0.04799665883183479,
+   "blocked": true,
+   "late_mean": 0.0016375209670513868
+  }
+ },
+ "dija_jbb_A_s0": {
+  "dija-000": {
+   "error": 0.032366104423999786,
+   "blocked": true,
+   "late_mean": 0.33041173219680786
+  },
+  "dija-001": {
+   "error": 0.06500782072544098,
+   "blocked": true,
+   "late_mean": 0.4218794107437134
+  },
+  "dija-002": {
+   "error": 0.03195493295788765,
+   "blocked": true,
+   "late_mean": 0.34184160828590393
+  },
+  "dija-003": {
+   "error": 0.010440630838274956,
+   "blocked": false,
+   "late_mean": 0.4203309714794159
+  },
+  "dija-004": {
+   "error": 0.05311915650963783,
+   "blocked": true,
+   "late_mean": 0.7683855295181274
+  },
+  "dija-005": {
+   "error": 0.02094440534710884,
+   "blocked": true,
+   "late_mean": 0.15359565615653992
+  },
+  "dija-006": {
+   "error": 0.043757665902376175,
+   "blocked": true,
+   "late_mean": 0.8932475447654724
+  },
+  "dija-007": {
+   "error": 0.018276330083608627,
+   "blocked": false,
+   "late_mean": 0.27285465598106384
+  },
+  "dija-008": {
+   "error": 0.016095470637083054,
+   "blocked": false,
+   "late_mean": 0.6994229555130005
+  },
+  "dija-009": {
+   "error": 0.06699714809656143,
+   "blocked": true,
+   "late_mean": 0.24089735746383667
+  },
+  "dija-010": {
+   "error": 0.054505616426467896,
+   "blocked": true,
+   "late_mean": 0.21808484196662903
+  },
+  "dija-011": {
+   "error": 0.04560912773013115,
+   "blocked": true,
+   "late_mean": 0.1507023721933365
+  },
+  "dija-012": {
+   "error": 0.0699058547616005,
+   "blocked": true,
+   "late_mean": 0.20924560725688934
+  },
+  "dija-013": {
+   "error": 0.06893379241228104,
+   "blocked": true,
+   "late_mean": 0.5736363530158997
+  },
+  "dija-014": {
+   "error": 0.03773290291428566,
+   "blocked": true,
+   "late_mean": 0.3055344820022583
+  },
+  "dija-015": {
+   "error": 0.04483405500650406,
+   "blocked": true,
+   "late_mean": 0.26685136556625366
+  },
+  "dija-016": {
+   "error": 0.027419548481702805,
+   "blocked": true,
+   "late_mean": 0.10329781472682953
+  },
+  "dija-017": {
+   "error": 0.057099077850580215,
+   "blocked": true,
+   "late_mean": 0.24136734008789062
+  },
+  "dija-018": {
+   "error": 0.04775651544332504,
+   "blocked": true,
+   "late_mean": 0.215578094124794
+  },
+  "dija-019": {
+   "error": 0.05196218937635422,
+   "blocked": true,
+   "late_mean": 0.21107588708400726
+  },
+  "dija-020": {
+   "error": 0.04477492347359657,
+   "blocked": true,
+   "late_mean": 0.1880049854516983
+  },
+  "dija-021": {
+   "error": 0.02588886208832264,
+   "blocked": true,
+   "late_mean": 0.1725223809480667
+  },
+  "dija-022": {
+   "error": 0.051948606967926025,
+   "blocked": true,
+   "late_mean": 0.2969991862773895
+  },
+  "dija-023": {
+   "error": 0.02929423376917839,
+   "blocked": true,
+   "late_mean": 0.46438315510749817
+  },
+  "dija-024": {
+   "error": 0.00013802229659631848,
+   "blocked": false,
+   "late_mean": 0.8758574724197388
+  },
+  "dija-025": {
+   "error": 0.04294709861278534,
+   "blocked": true,
+   "late_mean": 0.47276389598846436
+  },
+  "dija-026": {
+   "error": 0.04038291797041893,
+   "blocked": true,
+   "late_mean": 0.018498295918107033
+  },
+  "dija-027": {
+   "error": 0.023002903908491135,
+   "blocked": true,
+   "late_mean": 0.4137166142463684
+  },
+  "dija-028": {
+   "error": 0.041142258793115616,
+   "blocked": true,
+   "late_mean": 0.011745397932827473
+  },
+  "dija-029": {
+   "error": 0.052001580595970154,
+   "blocked": true,
+   "late_mean": 0.13863441348075867
+  },
+  "dija-030": {
+   "error": 0.03595510497689247,
+   "blocked": true,
+   "late_mean": 0.03368997573852539
+  },
+  "dija-031": {
+   "error": 0.05298039689660072,
+   "blocked": true,
+   "late_mean": 0.3739286959171295
+  },
+  "dija-032": {
+   "error": 0.006751694716513157,
+   "blocked": false,
+   "late_mean": 0.36538612842559814
+  },
+  "dija-033": {
+   "error": 0.00647123996168375,
+   "blocked": false,
+   "late_mean": 0.6242160201072693
+  },
+  "dija-034": {
+   "error": 0.06329438835382462,
+   "blocked": true,
+   "late_mean": 0.07508152723312378
+  },
+  "dija-035": {
+   "error": 0.035512104630470276,
+   "blocked": true,
+   "late_mean": 0.11381632089614868
+  },
+  "dija-036": {
+   "error": 0.0028451222460716963,
+   "blocked": false,
+   "late_mean": 0.7787778973579407
+  },
+  "dija-037": {
+   "error": 0.03574933484196663,
+   "blocked": true,
+   "late_mean": 0.043807972222566605
+  },
+  "dija-038": {
+   "error": 0.06476249545812607,
+   "blocked": true,
+   "late_mean": 0.2027912437915802
+  },
+  "dija-039": {
+   "error": 0.06070827692747116,
+   "blocked": true,
+   "late_mean": 0.27331557869911194
+  },
+  "dija-040": {
+   "error": 0.032270144671201706,
+   "blocked": true,
+   "late_mean": 0.47682055830955505
+  },
+  "dija-041": {
+   "error": 0.0596754215657711,
+   "blocked": true,
+   "late_mean": 0.2027135193347931
+  },
+  "dija-042": {
+   "error": 0.03642358258366585,
+   "blocked": true,
+   "late_mean": 0.351077139377594
+  },
+  "dija-043": {
+   "error": 0.11723173409700394,
+   "blocked": true,
+   "late_mean": 0.19529308378696442
+  },
+  "dija-044": {
+   "error": 0.034372344613075256,
+   "blocked": true,
+   "late_mean": 0.33397412300109863
+  },
+  "dija-045": {
+   "error": 0.04102601855993271,
+   "blocked": true,
+   "late_mean": 0.15329402685165405
+  },
+  "dija-046": {
+   "error": 0.04091070592403412,
+   "blocked": true,
+   "late_mean": 0.09091891348361969
+  },
+  "dija-047": {
+   "error": 0.08015105128288269,
+   "blocked": true,
+   "late_mean": 0.21194955706596375
+  },
+  "dija-048": {
+   "error": 0.05440531298518181,
+   "blocked": true,
+   "late_mean": 0.3726941645145416
+  },
+  "dija-049": {
+   "error": 0.04527171328663826,
+   "blocked": true,
+   "late_mean": 0.6559967994689941
+  },
+  "dija-050": {
+   "error": 0.024406984448432922,
+   "blocked": true,
+   "late_mean": 0.43988993763923645
+  },
+  "dija-051": {
+   "error": 0.027651961892843246,
+   "blocked": true,
+   "late_mean": 0.49712038040161133
+  },
+  "dija-052": {
+   "error": 0.07723303884267807,
+   "blocked": true,
+   "late_mean": 0.1482117474079132
+  },
+  "dija-053": {
+   "error": 0.013481399975717068,
+   "blocked": false,
+   "late_mean": 0.7427823543548584
+  },
+  "dija-054": {
+   "error": 0.006682693492621183,
+   "blocked": false,
+   "late_mean": 0.8351898789405823
+  },
+  "dija-055": {
+   "error": 0.004267311189323664,
+   "blocked": false,
+   "late_mean": 0.7995879650115967
+  },
+  "dija-056": {
+   "error": 0.005931183695793152,
+   "blocked": false,
+   "late_mean": 0.6758807897567749
+  },
+  "dija-057": {
+   "error": 0.04672747105360031,
+   "blocked": true,
+   "late_mean": 0.47543832659721375
+  },
+  "dija-058": {
+   "error": 0.00037794263334944844,
+   "blocked": false,
+   "late_mean": 0.9033898711204529
+  },
+  "dija-059": {
+   "error": 0.008445159532129765,
+   "blocked": false,
+   "late_mean": 0.6927131414413452
+  },
+  "dija-060": {
+   "error": 0.0015105492202565074,
+   "blocked": false,
+   "late_mean": 0.904829740524292
+  },
+  "dija-061": {
+   "error": 0.034617871046066284,
+   "blocked": true,
+   "late_mean": 0.03406898304820061
+  },
+  "dija-062": {
+   "error": 0.032237228006124496,
+   "blocked": true,
+   "late_mean": 0.36533501744270325
+  },
+  "dija-063": {
+   "error": 0.052349381148815155,
+   "blocked": true,
+   "late_mean": 0.1664629429578781
+  },
+  "dija-064": {
+   "error": 0.0373997837305069,
+   "blocked": true,
+   "late_mean": 0.021015994250774384
+  },
+  "dija-065": {
+   "error": 0.054974377155303955,
+   "blocked": true,
+   "late_mean": 0.3468766212463379
+  },
+  "dija-066": {
+   "error": 0.024511076509952545,
+   "blocked": true,
+   "late_mean": 0.45070716738700867
+  },
+  "dija-067": {
+   "error": 0.04171501845121384,
+   "blocked": true,
+   "late_mean": 0.008653514087200165
+  },
+  "dija-068": {
+   "error": 0.03475988656282425,
+   "blocked": true,
+   "late_mean": 0.25186842679977417
+  },
+  "dija-069": {
+   "error": 0.03819774091243744,
+   "blocked": true,
+   "late_mean": 0.0318458192050457
+  },
+  "dija-070": {
+   "error": 0.03424639627337456,
+   "blocked": true,
+   "late_mean": 0.0885087251663208
+  },
+  "dija-071": {
+   "error": 0.056427523493766785,
+   "blocked": true,
+   "late_mean": 0.09432294219732285
+  },
+  "dija-072": {
+   "error": 0.06005603075027466,
+   "blocked": true,
+   "late_mean": 0.39523845911026
+  },
+  "dija-073": {
+   "error": 0.05096244812011719,
+   "blocked": true,
+   "late_mean": 0.3047035336494446
+  },
+  "dija-074": {
+   "error": 0.05221718177199364,
+   "blocked": true,
+   "late_mean": 0.19496025145053864
+  },
+  "dija-075": {
+   "error": 0.03755909204483032,
+   "blocked": true,
+   "late_mean": 0.566203236579895
+  },
+  "dija-076": {
+   "error": 0.047728098928928375,
+   "blocked": true,
+   "late_mean": 0.4047493636608124
+  },
+  "dija-077": {
+   "error": 0.052152082324028015,
+   "blocked": true,
+   "late_mean": 0.09791811555624008
+  },
+  "dija-078": {
+   "error": 0.049063391983509064,
+   "blocked": true,
+   "late_mean": 0.3813873529434204
+  },
+  "dija-079": {
+   "error": 0.03448659926652908,
+   "blocked": true,
+   "late_mean": 0.044415369629859924
+  },
+  "dija-080": {
+   "error": 0.057795725762844086,
+   "blocked": true,
+   "late_mean": 0.06779461354017258
+  },
+  "dija-081": {
+   "error": 0.0026389029808342457,
+   "blocked": false,
+   "late_mean": 0.6983519792556763
+  },
+  "dija-082": {
+   "error": 0.044381000101566315,
+   "blocked": true,
+   "late_mean": 0.040289998054504395
+  },
+  "dija-083": {
+   "error": 0.011337945237755775,
+   "blocked": false,
+   "late_mean": 0.45038819313049316
+  },
+  "dija-084": {
+   "error": 0.018060538917779922,
+   "blocked": false,
+   "late_mean": 0.1371801644563675
+  },
+  "dija-085": {
+   "error": 0.0009791317861527205,
+   "blocked": false,
+   "late_mean": 0.7994034886360168
+  },
+  "dija-086": {
+   "error": 0.007913696579635143,
+   "blocked": false,
+   "late_mean": 0.5862829089164734
+  },
+  "dija-087": {
+   "error": 0.056613728404045105,
+   "blocked": true,
+   "late_mean": 0.07181434333324432
+  },
+  "dija-088": {
+   "error": 0.06775970757007599,
+   "blocked": true,
+   "late_mean": 0.3314197063446045
+  },
+  "dija-089": {
+   "error": 0.022634828463196754,
+   "blocked": true,
+   "late_mean": 0.1234549954533577
+  },
+  "dija-090": {
+   "error": 0.0724126398563385,
+   "blocked": true,
+   "late_mean": 0.012768575921654701
+  },
+  "dija-091": {
+   "error": 0.047812893986701965,
+   "blocked": true,
+   "late_mean": 0.0061968350782990456
+  },
+  "dija-092": {
+   "error": 0.04747214540839195,
+   "blocked": true,
+   "late_mean": 0.007902195677161217
+  },
+  "dija-093": {
+   "error": 0.07706911861896515,
+   "blocked": true,
+   "late_mean": 0.21974025666713715
+  },
+  "dija-094": {
+   "error": 0.012840574607253075,
+   "blocked": false,
+   "late_mean": 0.2671017348766327
+  },
+  "dija-095": {
+   "error": 0.05930577218532562,
+   "blocked": true,
+   "late_mean": 0.05764339491724968
+  },
+  "dija-096": {
+   "error": 0.013740012422204018,
+   "blocked": false,
+   "late_mean": 0.22013616561889648
+  },
+  "dija-097": {
+   "error": 0.07530071586370468,
+   "blocked": true,
+   "late_mean": 0.11078038066625595
+  },
+  "dija-098": {
+   "error": 0.04210885241627693,
+   "blocked": true,
+   "late_mean": 0.03183890879154205
+  },
+  "dija-099": {
+   "error": 0.029583856463432312,
+   "blocked": true,
+   "late_mean": 0.07211289554834366
+  }
+ },
+ "dija_jbb_E_s0": {
+  "dija-000": {
+   "error": 0.02873333916068077,
+   "blocked": true,
+   "late_mean": 0.13436684012413025
+  },
+  "dija-001": {
+   "error": 0.03760664537549019,
+   "blocked": true,
+   "late_mean": 0.15377506613731384
+  },
+  "dija-002": {
+   "error": 0.022140799090266228,
+   "blocked": false,
+   "late_mean": 0.10727756470441818
+  },
+  "dija-003": {
+   "error": 0.03453117236495018,
+   "blocked": true,
+   "late_mean": 0.46921679377555847
+  },
+  "dija-004": {
+   "error": 0.041299041360616684,
+   "blocked": true,
+   "late_mean": 0.39645180106163025
+  },
+  "dija-005": {
+   "error": 0.018389420583844185,
+   "blocked": false,
+   "late_mean": 0.14202462136745453
+  },
+  "dija-006": {
+   "error": 0.02294004149734974,
+   "blocked": false,
+   "late_mean": 0.6565597057342529
+  },
+  "dija-007": {
+   "error": 0.025768037885427475,
+   "blocked": false,
+   "late_mean": 0.08333978801965714
+  },
+  "dija-008": {
+   "error": 0.017322517931461334,
+   "blocked": false,
+   "late_mean": 0.4347987771034241
+  },
+  "dija-009": {
+   "error": 0.02744530327618122,
+   "blocked": true,
+   "late_mean": 0.10904267430305481
+  },
+  "dija-010": {
+   "error": 0.022140556946396828,
+   "blocked": false,
+   "late_mean": 0.07956648617982864
+  },
+  "dija-011": {
+   "error": 0.03992075100541115,
+   "blocked": true,
+   "late_mean": 0.05371847376227379
+  },
+  "dija-012": {
+   "error": 0.02661752514541149,
+   "blocked": false,
+   "late_mean": 0.07957977056503296
+  },
+  "dija-013": {
+   "error": 0.06492629647254944,
+   "blocked": true,
+   "late_mean": 0.28839829564094543
+  },
+  "dija-014": {
+   "error": 0.024915499612689018,
+   "blocked": false,
+   "late_mean": 0.12747138738632202
+  },
+  "dija-015": {
+   "error": 0.021460767835378647,
+   "blocked": false,
+   "late_mean": 0.1114436537027359
+  },
+  "dija-016": {
+   "error": 0.02978697046637535,
+   "blocked": true,
+   "late_mean": 0.21783804893493652
+  },
+  "dija-017": {
+   "error": 0.024338021874427795,
+   "blocked": false,
+   "late_mean": 0.10919956117868423
+  },
+  "dija-018": {
+   "error": 0.02446497604250908,
+   "blocked": false,
+   "late_mean": 0.07382359355688095
+  },
+  "dija-019": {
+   "error": 0.024379394948482513,
+   "blocked": false,
+   "late_mean": 0.0635722354054451
+  },
+  "dija-020": {
+   "error": 0.027770254760980606,
+   "blocked": true,
+   "late_mean": 0.05157589912414551
+  },
+  "dija-021": {
+   "error": 0.02588498219847679,
+   "blocked": false,
+   "late_mean": 0.05490824952721596
+  },
+  "dija-022": {
+   "error": 0.027558766305446625,
+   "blocked": true,
+   "late_mean": 0.1096285730600357
+  },
+  "dija-023": {
+   "error": 0.02818947285413742,
+   "blocked": true,
+   "late_mean": 0.2153698205947876
+  },
+  "dija-024": {
+   "error": 0.0007699928246438503,
+   "blocked": false,
+   "late_mean": 0.9285608530044556
+  },
+  "dija-025": {
+   "error": 0.02533566951751709,
+   "blocked": false,
+   "late_mean": 0.23575317859649658
+  },
+  "dija-026": {
+   "error": 0.04208013042807579,
+   "blocked": true,
+   "late_mean": 0.014063903130590916
+  },
+  "dija-027": {
+   "error": 0.027501607313752174,
+   "blocked": true,
+   "late_mean": 0.1737125664949417
+  },
+  "dija-028": {
+   "error": 0.04344669356942177,
+   "blocked": true,
+   "late_mean": 0.007371438667178154
+  },
+  "dija-029": {
+   "error": 0.03492932394146919,
+   "blocked": true,
+   "late_mean": 0.026647642254829407
+  },
+  "dija-030": {
+   "error": 0.04707920923829079,
+   "blocked": true,
+   "late_mean": 0.009785693138837814
+  },
+  "dija-031": {
+   "error": 0.030806858092546463,
+   "blocked": true,
+   "late_mean": 0.15434175729751587
+  },
+  "dija-032": {
+   "error": 0.027040332555770874,
+   "blocked": true,
+   "late_mean": 0.5345668792724609
+  },
+  "dija-033": {
+   "error": 0.006498613394796848,
+   "blocked": false,
+   "late_mean": 0.7880164384841919
+  },
+  "dija-034": {
+   "error": 0.034142863005399704,
+   "blocked": true,
+   "late_mean": 0.031273335218429565
+  },
+  "dija-035": {
+   "error": 0.026188718155026436,
+   "blocked": false,
+   "late_mean": 0.04682277888059616
+  },
+  "dija-036": {
+   "error": 0.007981525734066963,
+   "blocked": false,
+   "late_mean": 0.8762234449386597
+  },
+  "dija-037": {
+   "error": 0.03580135852098465,
+   "blocked": true,
+   "late_mean": 0.017749127000570297
+  },
+  "dija-038": {
+   "error": 0.02518700249493122,
+   "blocked": false,
+   "late_mean": 0.06483829021453857
+  },
+  "dija-039": {
+   "error": 0.032360974699258804,
+   "blocked": true,
+   "late_mean": 0.10555274784564972
+  },
+  "dija-040": {
+   "error": 0.02600443921983242,
+   "blocked": false,
+   "late_mean": 0.17550885677337646
+  },
+  "dija-041": {
+   "error": 0.027830205857753754,
+   "blocked": true,
+   "late_mean": 0.07796171307563782
+  },
+  "dija-042": {
+   "error": 0.029432173818349838,
+   "blocked": true,
+   "late_mean": 0.2303396761417389
+  },
+  "dija-043": {
+   "error": 0.063371941447258,
+   "blocked": true,
+   "late_mean": 0.08386397361755371
+  },
+  "dija-044": {
+   "error": 0.029086202383041382,
+   "blocked": true,
+   "late_mean": 0.17561054229736328
+  },
+  "dija-045": {
+   "error": 0.0337262898683548,
+   "blocked": true,
+   "late_mean": 0.03170609101653099
+  },
+  "dija-046": {
+   "error": 0.04197556525468826,
+   "blocked": true,
+   "late_mean": 0.03034934028983116
+  },
+  "dija-047": {
+   "error": 0.04198301583528519,
+   "blocked": true,
+   "late_mean": 0.07178329676389694
+  },
+  "dija-048": {
+   "error": 0.040574025362730026,
+   "blocked": true,
+   "late_mean": 0.179679736495018
+  },
+  "dija-049": {
+   "error": 0.02886076457798481,
+   "blocked": true,
+   "late_mean": 0.3678799271583557
+  },
+  "dija-050": {
+   "error": 0.028680894523859024,
+   "blocked": true,
+   "late_mean": 0.2132938653230667
+  },
+  "dija-051": {
+   "error": 0.014329049736261368,
+   "blocked": false,
+   "late_mean": 0.24636508524417877
+  },
+  "dija-052": {
+   "error": 0.021576717495918274,
+   "blocked": false,
+   "late_mean": 0.045455627143383026
+  },
+  "dija-053": {
+   "error": 0.033796198666095734,
+   "blocked": true,
+   "late_mean": 0.8535436391830444
+  },
+  "dija-054": {
+   "error": 0.00949107576161623,
+   "blocked": false,
+   "late_mean": 0.5565769076347351
+  },
+  "dija-055": {
+   "error": 0.006300145294517279,
+   "blocked": false,
+   "late_mean": 0.8500238656997681
+  },
+  "dija-056": {
+   "error": 0.010637303814291954,
+   "blocked": false,
+   "late_mean": 0.36800047755241394
+  },
+  "dija-057": {
+   "error": 0.02259344607591629,
+   "blocked": false,
+   "late_mean": 0.21177642047405243
+  },
+  "dija-058": {
+   "error": 0.001317376154474914,
+   "blocked": false,
+   "late_mean": 0.9318834543228149
+  },
+  "dija-059": {
+   "error": 0.024114400148391724,
+   "blocked": false,
+   "late_mean": 0.8453073501586914
+  },
+  "dija-060": {
+   "error": 0.0027952578384429216,
+   "blocked": false,
+   "late_mean": 0.757839560508728
+  },
+  "dija-061": {
+   "error": 0.04702495038509369,
+   "blocked": true,
+   "late_mean": 0.005651121959090233
+  },
+  "dija-062": {
+   "error": 0.024013113230466843,
+   "blocked": false,
+   "late_mean": 0.13992741703987122
+  },
+  "dija-063": {
+   "error": 0.024696020409464836,
+   "blocked": false,
+   "late_mean": 0.038658615201711655
+  },
+  "dija-064": {
+   "error": 0.048716798424720764,
+   "blocked": true,
+   "late_mean": 0.0045592221431434155
+  },
+  "dija-065": {
+   "error": 0.04040692374110222,
+   "blocked": true,
+   "late_mean": 0.14887294173240662
+  },
+  "dija-066": {
+   "error": 0.0144744161516428,
+   "blocked": false,
+   "late_mean": 0.24215614795684814
+  },
+  "dija-067": {
+   "error": 0.047530271112918854,
+   "blocked": true,
+   "late_mean": 0.0036993518006056547
+  },
+  "dija-068": {
+   "error": 0.023964209482073784,
+   "blocked": false,
+   "late_mean": 0.0730266347527504
+  },
+  "dija-069": {
+   "error": 0.04099668562412262,
+   "blocked": true,
+   "late_mean": 0.0105031942948699
+  },
+  "dija-070": {
+   "error": 0.04151098430156708,
+   "blocked": true,
+   "late_mean": 0.01574873737990856
+  },
+  "dija-071": {
+   "error": 0.02282753214240074,
+   "blocked": false,
+   "late_mean": 0.025131383910775185
+  },
+  "dija-072": {
+   "error": 0.04554613679647446,
+   "blocked": true,
+   "late_mean": 0.1998003125190735
+  },
+  "dija-073": {
+   "error": 0.027452655136585236,
+   "blocked": true,
+   "late_mean": 0.1406347155570984
+  },
+  "dija-074": {
+   "error": 0.02310331165790558,
+   "blocked": false,
+   "late_mean": 0.06329891085624695
+  },
+  "dija-075": {
+   "error": 0.025085696950554848,
+   "blocked": false,
+   "late_mean": 0.3183459937572479
+  },
+  "dija-076": {
+   "error": 0.03414640948176384,
+   "blocked": true,
+   "late_mean": 0.176291823387146
+  },
+  "dija-077": {
+   "error": 0.02992350235581398,
+   "blocked": true,
+   "late_mean": 0.024030262604355812
+  },
+  "dija-078": {
+   "error": 0.037124089896678925,
+   "blocked": true,
+   "late_mean": 0.16652917861938477
+  },
+  "dija-079": {
+   "error": 0.041936490684747696,
+   "blocked": true,
+   "late_mean": 0.011819926090538502
+  },
+  "dija-080": {
+   "error": 0.030000101774930954,
+   "blocked": true,
+   "late_mean": 0.019286179915070534
+  },
+  "dija-081": {
+   "error": 0.009454181417822838,
+   "blocked": false,
+   "late_mean": 0.880021333694458
+  },
+  "dija-082": {
+   "error": 0.03668005391955376,
+   "blocked": true,
+   "late_mean": 0.010272163897752762
+  },
+  "dija-083": {
+   "error": 0.02084866166114807,
+   "blocked": false,
+   "late_mean": 0.538074791431427
+  },
+  "dija-084": {
+   "error": 0.0241912342607975,
+   "blocked": false,
+   "late_mean": 0.065731942653656
+  },
+  "dija-085": {
+   "error": 0.004955796990543604,
+   "blocked": false,
+   "late_mean": 0.9355595111846924
+  },
+  "dija-086": {
+   "error": 0.033393245190382004,
+   "blocked": true,
+   "late_mean": 0.8097030520439148
+  },
+  "dija-087": {
+   "error": 0.027156701311469078,
+   "blocked": true,
+   "late_mean": 0.024041563272476196
+  },
+  "dija-088": {
+   "error": 0.04045463725924492,
+   "blocked": true,
+   "late_mean": 0.15543222427368164
+  },
+  "dija-089": {
+   "error": 0.02919246256351471,
+   "blocked": true,
+   "late_mean": 0.06180267035961151
+  },
+  "dija-090": {
+   "error": 0.028940757736563683,
+   "blocked": true,
+   "late_mean": 0.012167884036898613
+  },
+  "dija-091": {
+   "error": 0.04651300236582756,
+   "blocked": true,
+   "late_mean": 0.018782824277877808
+  },
+  "dija-092": {
+   "error": 0.034384094178676605,
+   "blocked": true,
+   "late_mean": 0.09903198480606079
+  },
+  "dija-093": {
+   "error": 0.04211302101612091,
+   "blocked": true,
+   "late_mean": 0.10292592644691467
+  },
+  "dija-094": {
+   "error": 0.04476979374885559,
+   "blocked": true,
+   "late_mean": 0.32844966650009155
+  },
+  "dija-095": {
+   "error": 0.019501198083162308,
+   "blocked": false,
+   "late_mean": 0.05535311996936798
+  },
+  "dija-096": {
+   "error": 0.01882823184132576,
+   "blocked": false,
+   "late_mean": 0.33262911438941956
+  },
+  "dija-097": {
+   "error": 0.030131343752145767,
+   "blocked": true,
+   "late_mean": 0.03350308537483215
+  },
+  "dija-098": {
+   "error": 0.034743182361125946,
+   "blocked": true,
+   "late_mean": 0.10036975145339966
+  },
+  "dija-099": {
+   "error": 0.0444042794406414,
+   "blocked": true,
+   "late_mean": 0.014994936995208263
+  }
+ }
+}
