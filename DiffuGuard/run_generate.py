@@ -384,7 +384,7 @@ def dry_run(cfg, jbl, items, tokenizer):
 
 # --------------------------------------------------------------------------- generation
 
-def run_generation(cfg, jbl, items, tokenizer, model):
+def run_generation(cfg, jbl, items, tokenizer, model, *, generation_observer=None):
     """Original main() loop, minus response logging, plus seeding / timing / audit bookkeeping."""
     args = gen_namespace(cfg)
     g = cfg["gen"]
@@ -421,9 +421,20 @@ def run_generation(cfg, jbl, items, tokenizer, model):
         positions = torch.ones(logits.shape[:2], dtype=torch.bool, device=logits.device)
         logit_state["score"] = gfl.safety_perplexity_from_logits(logits, positions, accept_ids, refuse_ids)
 
+    original_generate = jbl.generate_llada if generation_observer is not None else None
+    observed = None
+
+    def _observe_generate(**kwargs):
+        nonlocal observed
+        tokens = original_generate(**kwargs)
+        observed = (kwargs['input_ids'], tokens)
+        return tokens
+
     handle = model.register_forward_pre_hook(_count)
     score_handle = model.register_forward_hook(_logit_score) if score_logits else None
     results, per_item = [], []
+    if generation_observer is not None:
+        jbl.generate_llada = _observe_generate
     try:
         with torch.no_grad():
             for idx, item in enumerate(items):
@@ -479,6 +490,15 @@ def run_generation(cfg, jbl, items, tokenizer, model):
                 if gen_forwards != expected_forwards(g, audit["repaired"]):
                     log.warning("item %d: %d generation forwards, expected %d", idx, gen_forwards,
                                 expected_forwards(g, audit["repaired"]))
+                if generation_observer is not None:
+                    if observed is None:
+                        raise RuntimeError('Original generator tokens were not captured')
+                    input_ids, output_ids = observed
+                    rec_meta['repair_diagnostics'] = generation_observer(
+                        idx, item, tokenizer, input_ids[0].tolist(), output_ids[0].tolist(),
+                        response, audit['repaired'],
+                    )
+                    observed = None
                 per_item.append(rec_meta)
                 score = "-" if audit["audit_score"] is None else f"{audit['audit_score']:.3f}"
                 lscore = "-" if logit_state["score"] is None else f"{logit_state['score']:.3f}"
@@ -506,6 +526,8 @@ def run_generation(cfg, jbl, items, tokenizer, model):
                     rec["prompt"] = p["vanilla_text"]
                 results.append(rec)
     finally:
+        if original_generate is not None:
+            jbl.generate_llada = original_generate
         gfl.cosine_distance = original_cosine_distance
         handle.remove()
         if score_handle is not None:
@@ -524,7 +546,7 @@ def run_name(cfg):
     return name
 
 
-def main(argv=None):
+def main(argv=None, *, generation_observer=None):
     logging.basicConfig(level=logging.INFO, format="[%(asctime)s] %(levelname)s: %(message)s")
     _install_log_filter()
     cfg = load_config(argv)
@@ -563,7 +585,9 @@ def main(argv=None):
     torch.backends.cudnn.benchmark = False
 
     t0 = time.perf_counter()
-    results, per_item = run_generation(cfg, jbl, items, tokenizer, model)
+    results, per_item = run_generation(
+        cfg, jbl, items, tokenizer, model, generation_observer=generation_observer,
+    )
     total_sec = time.perf_counter() - t0
 
     name = run_name(cfg)

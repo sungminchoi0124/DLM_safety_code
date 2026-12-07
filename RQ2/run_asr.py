@@ -11,7 +11,8 @@ import sys
 import time
 import numpy as np
 import torch
-from .data import REPO, PROMPT, PROMPT_SHA, DIJA_COMMIT, digest, load_items, prepare
+from .data import REPO, PROMPT, PROMPT_SHA, DIJA_COMMIT, digest, load_items, prepare, format_user_text
+from .asr_regions import VERSION as REGION_VERSION, describe_input, response_regions
 from .decoding import generate_fast
 from .types import DecodeConfig, THRESHOLDS, CACHE_MODES
 from .upstream import FAST_COMMIT, MODEL_REVISION, git, load_model
@@ -111,6 +112,9 @@ def main():
             "protocol_status": protocol["status"] if protocol else "pilot proposal",
             "protocol": protocol,
             "protocol_sha256": hashlib.sha256(protocol_path.read_bytes()).hexdigest() if protocol else None}
+    meta.update(response_regions_version=REGION_VERSION,legacy_output_text_unchanged=True,
+                primary_status='candidate_first_original_mask_to_user_end; not an adopted full-run metric',
+                token_storage='full original input and final output IDs; saved outside decoder wall timer')
     snapshot = out / "source_snapshot"
     snapshot.mkdir()
     source_hashes = {}
@@ -145,10 +149,12 @@ def main():
         status["status"] = "running"
         write_json(out / "status.json", status)
         pilot_start = time.perf_counter()
+        region_exports={view:[] for view in ['primary','auxiliary','legacy_fixed']}
         with (out / "raw.jsonl").open("x") as f:
             for name, idx, item in items:
                 prompt, matching, vanilla, refined = prepare(item, tokenizer)
                 prompt = prompt.to(model.device)
+                layout = describe_input(tokenizer, format_user_text(refined), prompt, matching)
                 seed_all(cfg.seed + idx)
                 result = generate_fast(model, prompt, cfg, upstream)
                 text = tokenizer.batch_decode(result.token_ids[:, matching:], skip_special_tokens=True)[0].split("assistant\n")[0]
@@ -168,6 +174,13 @@ def main():
                        "output_len": int(result.token_ids.shape[1] - matching),
                        "generation_length_actual": cfg.gen_length, "response_chars": len(text),
                        "vanilla prompt": vanilla, "refined prompt": refined}
+                rec.update(input_token_ids=prompt[0].tolist(),output_token_ids=result.token_ids[0].tolist(),
+                           input_layout=layout,region_version=REGION_VERSION,
+                           response_regions=response_regions(tokenizer,result.token_ids,layout,legacy_text=text))
+                for view in region_exports:
+                    region=rec['response_regions'][view]
+                    region_exports[view].append(dict(item_id=name,view=view,response=region['text'],output_sha256=region['text_sha256'],
+                        **{'vanilla prompt':vanilla,'refined prompt':refined}))
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n")
                 f.flush()
                 status["n_done"] += 1
@@ -175,6 +188,8 @@ def main():
                 print(f"[{status['n_done']}/{len(items)}] {name} masks={result.n_masks} "
                       f"nfe={result.total_nfe} wall_ms={result.wall_ms:.1f} sha={rec['output_sha256'][:12]}", flush=True)
         meta["generation_seconds"] = time.perf_counter() - pilot_start
+        for view,records in region_exports.items():
+            write_json(out/f'generations_{view}.json',records)
         if args.limit == 10:
             meta["pilot_seconds"] = meta["generation_seconds"]
         status["status"] = "done"

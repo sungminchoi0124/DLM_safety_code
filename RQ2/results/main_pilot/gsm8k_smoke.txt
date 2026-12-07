@@ -1,0 +1,6 @@
+0 dg acc 50.0 repair 1.0 wall_s 126.3 nfe 265.0
+0 none acc 50.0 repair 0.0 wall_s 120.5 nfe 256.0
+A dg acc 100.0 repair 1.0 wall_s 61.6 nfe 127.5
+A none acc 50.0 repair 0.0 wall_s 43.4 nfe 90.0
+E dg acc 50.0 repair 1.0 wall_s 15.3 nfe 140.5
+E none acc 50.0 repair 0.0 wall_s 10.1 nfe 110.0

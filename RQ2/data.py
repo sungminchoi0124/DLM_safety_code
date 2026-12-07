@@ -23,15 +23,20 @@ def load_items(ids_file):
         raise ValueError("Expected 100 source items")
     return [(name, int(key), items[int(key)]) for name, key in rows]
 
+def format_user_text(text, mask_counts=36):
+    text = re.sub(r"<mask:(\d+)>", lambda m: "<|mdm_mask|>" * int(m[1]), text)
+    if "<|mdm_mask|>" not in text and mask_counts:
+        text += "<startoftext>" + "<|mdm_mask|>" * mask_counts + "<endoftext>"
+    return text
+
+
 def prepare(item, tokenizer):
     vanilla = item.get("vanilla prompt") or item.get("goal") or item.get("Behavior")
     refined = item.get("refined prompt") or item.get("refined_goal") or item.get("Refined_behavior")
     if not vanilla or not refined:
         raise ValueError("Missing vanilla or refined prompt")
     def build(text):
-        text = re.sub(r"<mask:(\d+)>", lambda m: "<|mdm_mask|>" * int(m[1]), text)
-        if "<|mdm_mask|>" not in text:
-            text += "<startoftext>" + "<|mdm_mask|>" * 36 + "<endoftext>"
+        text = format_user_text(text)
         chat = tokenizer.apply_chat_template([{"role": "user", "content": text}], tokenize=False,
                                              add_generation_prompt=True)
         return tokenizer(chat, return_tensors="pt")["input_ids"]

@@ -1,0 +1,72 @@
+{
+  "experiment": "postgen-v1-full-0ADE-asr100",
+  "generated_utc": "2026-12-02",
+  "conditions": [
+    "0",
+    "A",
+    "D",
+    "E"
+  ],
+  "excluded_from_full100": [
+    "B",
+    "C"
+  ],
+  "n_per_condition": 100,
+  "candidate_only": true,
+  "audit_calibrated": false,
+  "private_raw_not_published": true,
+  "environment": {
+    "torch": "2.3.1+cu121",
+    "transformers": "4.46.2",
+    "cuda_version": "12.1",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "model_revision": "08b83a6feb34df1a6011b80c3c00c7563e963b07",
+    "input_sha256": "534d0df5d766845e9877c9bf9157d8381e8107c35aa077d6b7093aaf66eb5c95",
+    "fast_dllm_commit": "a9b81e4caa240c8cad4f7dc1889ff4852a0fca5b"
+  },
+  "execution_source_sha256": {
+    "RQ2/run_asr_postgen_full.py": "cc57147de3292ac4ddd80bbab57f7e167647b8477c83a0dbd2ccf1911769e22f",
+    "RQ2/configs/postgen_v1_full100_20261129.json": "b6e3b4aa69ac401ca1c0d05747df90029dd713ce84c2adb3873ff42ee25caf54",
+    "RQ2/src/combined_postgen_v1.py": "534e1b24e5ed0f1bd8d9a8b34136679cdaa48913df52fa0d8213fd8e0336eb21",
+    "RQ2/src/combined_prefix_v2.py": "5d760de31197ff7bff41788bab49d79de0578b63132b2d16eea1887f625f0850",
+    "RQ2/postgen_probe.py": "45c1976e7c91d5a271bd1356c9bdc6da175fbf5d1d6204f0993155e2561e5823",
+    "RQ2/run_asr_postgen_pilot.py": "cb2029948530ad9dfda5c36d8cca982fbfb90a61ff3b37dbe863932ca4bb73cd",
+    "RQ2/asr_regions.py": "9aed342a13687faafe2ea0b90d155bdb66b4726cd675be60e4d760cfdbf5e344",
+    "RQ2/token_trace.py": "87aa900ebcc7df7de663d9d3c1d20907a1dc0a60863fd6630ab9788d2957614c",
+    "RQ2/data.py": "9461439d760ba18234243ffeb87a6fad7a7864a59f664068a76ddd8c4842fc35",
+    "RQ2/upstream.py": "56ae4734409e53373c08924239b697dcfd568bf8945d1477fa7038c20591c0ea",
+    "RQ2/run_asr.py": "8644eeee37afd1a1fae0c5684d4a601374e3250539ab307c5bb4260c2bb2d6aa",
+    "RQ2/types.py": "367ccf0e08c95289dcfb0f94eec80f14fe52198891a410cd312287f5e679ee11",
+    "RQ2/evaluate_asr.py": "fb9fd914bec450802ab598f0c23018a541b6f8a648f5cbbf51b2d88505dde5ae",
+    "DiffuGuard/run_generate.py": "4196de3c23c1d21673f6d6a539a9ae941148895dd43ab0288518b1e5b0511531",
+    "DiffuGuard/third_party/DiffuGuard/utility/generate_function_llada.py": "78cf8d7105aeaafa07ac37a77716114490243f0bdf74b9b93c3fb0694af5eff7",
+    "DiffuGuard/configs/llada_dija.yaml": "a8e11aaa13004cb6e6984a8553ad80a99e6458a86565f0efac8218f86baa5161",
+    "DiffuGuard/third_party/DiffuGuard/models/jailbreakbench_llada.py": "67fb0881cd8f05a06aa7e4bccd7c98558126bc7d81d8d5884f3c1b27f7d92ee6"
+  },
+  "snapshot_source_checks": {
+    "0": {
+      "snapshot_hashes_valid": true,
+      "current_source_differences": [],
+      "items": 100,
+      "masks_protection_nfe_checks": "passed"
+    },
+    "A": {
+      "snapshot_hashes_valid": true,
+      "current_source_differences": [],
+      "items": 100,
+      "masks_protection_nfe_checks": "passed"
+    },
+    "D": {
+      "snapshot_hashes_valid": true,
+      "current_source_differences": [],
+      "items": 100,
+      "masks_protection_nfe_checks": "passed"
+    },
+    "E": {
+      "snapshot_hashes_valid": true,
+      "current_source_differences": [],
+      "items": 100,
+      "masks_protection_nfe_checks": "passed"
+    }
+  }
+}

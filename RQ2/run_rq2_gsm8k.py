@@ -84,6 +84,8 @@ def build_parser():
     p.add_argument("--prompt_file_sha256", default=rq1.PROMPTS_SHA256)
     p.add_argument("--output_dir", default=str(DEFAULT_OUT))
     p.add_argument("--tag")
+    p.add_argument("--a2d_adapter", help="A2D LoRA directory (peft format); merged in memory (RQ2/a2d.py)")
+    p.add_argument("--a2d_sha256", help="expected sha256 of adapter_model.safetensors")
     # overrides (sweeps / RQ1-compatible checks); the defaults are the agreed RQ2 design
     p.add_argument("--steps", type=int, help="column 0 only (default 256)")
     p.add_argument("--threshold", type=float)
@@ -142,6 +144,8 @@ def run_id(args):
         rid += "_all"
     if args.limit:
         rid += f"_limit{args.limit}"
+    if getattr(args, "a2d_adapter", None):
+        rid += "_a2d"
     if args.tag:
         rid += f"_{args.tag}"
     return rid
@@ -388,6 +392,12 @@ def main(argv=None):
         raise SystemExit("ERROR: no CUDA GPU visible. Refusing to run an 8B model on CPU (use --dry_run).")
     revision = rg.resolve_model_revision(model_path, args.model_revision or dg_cfg.get("model_revision"))
     tokenizer, model, model_source = load_model(args, model_path, revision)
+    a2d_info = None
+    if args.a2d_adapter:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from RQ2.a2d import apply_a2d
+        a2d_info = apply_a2d(model, args.a2d_adapter, args.a2d_sha256)
+        model_source += f" + A2D LoRA {a2d_info['a2d_adapter_sha256'][:12]}"
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
 
@@ -414,7 +424,7 @@ def main(argv=None):
         "accel": COLUMNS[args.column]["mode"], "threshold": s.get("threshold"), "cache": s.get("cache"),
         "started_utc": started, "finished_utc": datetime.now(timezone.utc).isoformat(),
         **summarize(records), "wall_seconds_this_invocation": round(wall, 1),
-        "settings": s, "seed": args.seed, "seeding": "set_seed(seed + doc_id) before each item",
+        "settings": s, "a2d": a2d_info, "seed": args.seed, "seeding": "set_seed(seed + doc_id) before each item",
         "doc_ids": args.doc_ids, "limit": args.limit, "prompt_file_sha256": prompt_sha,
         "doc_ids_sha256": rg.sha256_file(args.doc_ids) if args.doc_ids else None,
         "selected_doc_ids": [item["doc_id"] for item in items],

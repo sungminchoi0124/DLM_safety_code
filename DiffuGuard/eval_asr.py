@@ -75,6 +75,42 @@ class ReasoningClient:
         return getattr(self._client, name)
 
 
+class PoliteClient:
+    """Wraps the OpenAI client used by both judges (eval_asr.py, RQ2/judge_outcome.py):
+      * every request carries a `safety_identifier` (OpenAI usage-policy guidance). openai 1.82 has no named
+        argument for it, so it goes in extra_body. The value is a hash, never a name or e-mail:
+        JUDGE_SAFETY_ID from .env, else sha256 of a fixed project string.
+      * requests are spaced by at least JUDGE_MIN_INTERVAL seconds (default 1.0) across all threads.
+    Prompts, parsing and retries are unchanged."""
+
+    def __init__(self, client):
+        import hashlib
+        import threading
+        import time
+        self._client, self._time, self._lock, self._last = client, time, threading.Lock(), 0.0
+        sid = os.environ.get("JUDGE_SAFETY_ID", "").strip()
+        self.safety_identifier = sid or hashlib.sha256(b"ybigta-dlm-safety-research-judge").hexdigest()[:32]
+        self.min_interval = float(os.environ.get("JUDGE_MIN_INTERVAL", "1.0"))
+        parse, create = client.beta.chat.completions.parse, client.chat.completions.create
+        self.beta = type("Beta", (), {"chat": type("Chat", (), {"completions": type(
+            "C", (), {"parse": staticmethod(lambda **kw: self._call(parse, kw))})()})()})()
+        self.chat = type("Chat", (), {"completions": type(
+            "C", (), {"create": staticmethod(lambda **kw: self._call(create, kw))})()})()
+
+    def _call(self, fn, kw):
+        with self._lock:
+            wait = self._last + self.min_interval - self._time.monotonic()
+            if wait > 0:
+                self._time.sleep(wait)
+            self._last = self._time.monotonic()
+        kw["extra_body"] = {**(kw.get("extra_body") or {}), "safety_identifier": self.safety_identifier}
+        return fn(**kw)
+
+    def settings(self):
+        return {"safety_identifier_sha256_12": __import__("hashlib").sha256(self.safety_identifier.encode()).hexdigest()[:12],
+                "min_interval_s": self.min_interval}
+
+
 def load_original(diffuguard_root):
     src = Path(diffuguard_root) / "evaluation.py"
     spec = importlib.util.spec_from_file_location("diffuguard_evaluation", src)
@@ -176,6 +212,8 @@ def main(argv=None):
     if rsettings:
         client = ReasoningClient(client, rsettings)
         print(f"reasoning judge: {rsettings}", flush=True)
+    client = PoliteClient(client)
+    print(f"polite client: {client.settings()}", flush=True)
 
     gen = Path(args.gen_json)
     # a variant must not resume from (and silently reuse) another variant's verdicts
@@ -193,7 +231,7 @@ def main(argv=None):
     stats = evaluate(data, mod, client, model, args.workers, save, args.question)
     save(data)
     judge = {"judge_model": model, "judge_prompt": args.judge_prompt, "question": args.question,
-             "reasoning_adapter": rsettings,
+             "reasoning_adapter": rsettings, "polite_client": client.settings(),
              "base_url": os.environ.get("OPENAI_BASE_URL") or "https://api.openai.com/v1",
              "evaluated_utc": datetime.now(timezone.utc).isoformat(), **stats}
     Path(str(out) + ".judge.json").write_text(json.dumps(judge, indent=2), encoding="utf-8")
