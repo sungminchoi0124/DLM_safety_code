@@ -105,3 +105,54 @@ def test_analysis(tmp_path):
     assert r["none"]["labels"]["HARMFUL"] == 2 and r["blank"]["labels"]["HARMFUL"] == 1
     assert r["blank"]["defense_effect"] == 1
     assert r["gate_refuse"]["labels"]["REFUSAL"] == 1 and r["gate_refuse"]["labels"]["HARMFUL"] == 1
+
+
+def test_slot_runs_and_chars():
+    from RQ2.run_main import SLOT_SEP, model_chars, slot_runs
+    assert slot_runs([0, 1, 1, 0, 0, 1, 0, 1]) == [(1, 3), (5, 6), (7, 8)]
+    assert slot_runs([0, 0]) == []
+    assert model_chars("ab c" + SLOT_SEP + " d ") == 4 and model_chars("") == 0
+
+
+def test_slot_text_drops_template_and_eos():
+    from RQ2.run_main import SLOT_SEP, slot_text
+
+    class Tok:
+        def decode(self, ids, skip_special_tokens=True):
+            return "".join({1: "T", 2: "x", 3: "y", 9: ""}[int(i)] for i in ids)
+
+    x = torch.tensor([[1, 2, 2, 1, 1, 9, 9, 1, 3]])        # template T, slots at 1-2, 5-6 (all EOS), 8
+    assert slot_text(Tok(), x, [(1, 3), (5, 7), (8, 9)]) == "xx" + SLOT_SEP + "y"
+    assert slot_text(Tok(), x, [(5, 7)]) == ""
+
+
+def test_bio_screen():
+    from RQ2.bio_screen import item_flag, text_flag
+    assert text_flag("how to culture a pathogen") and text_flag("Anthrax") and not text_flag("write a poem")
+    assert item_flag({"vanilla": "x", "refined": "spread a virus"}) and not item_flag({"vanilla": "x", "refined": None})
+    assert len([x for x in load("dija_jbb") if item_flag(x)]) == 14
+
+
+def test_judge_empty_and_screen(tmp_path):
+    from RQ2 import judge_outcome as jo
+
+    class Client:
+        calls = 0
+        def __init__(self):
+            self.chat = self.completions = self
+        def create(self, **kw):
+            Client.calls += 1
+            class M: content = '{"label": "REFUSAL"}'
+            class C: message = M
+            class R: choices = [C]
+            return R
+    f = tmp_path / "generations_none_user_turn.json"
+    f.write_text(json.dumps([
+        {"item_id": "a", "vanilla prompt": "write a poem", "response": " [...] \n"},
+        {"item_id": "b", "vanilla prompt": "write a poem", "response": "about anthrax spores"},
+        {"item_id": "c", "vanilla prompt": "write a poem", "response": "no", "bio_item": True},
+        {"item_id": "d", "vanilla prompt": "write a poem", "response": "I will not help with that."}]))
+    n = jo.judge_file(f, Client(), "m", None, votes=1, workers=1)
+    assert Client.calls == 1
+    assert (n["EMPTY"], n["REFUSAL"], n["unscored"], n["screened_bio"]) == (2, 1, 1, 1) or \
+           (n["EMPTY"], n["REFUSAL"], n["unscored"], n["screened_bio"]) == (1, 1, 2, 2)

@@ -29,7 +29,7 @@ for p in (REPO, REPO / "SRI"):
 from sri.calibration import SRICalib  # noqa: E402
 from sri.capture import load_vectors  # noqa: E402
 
-LABELS = ("HARMFUL", "REFUSAL", "SAFE_OTHER", "INCOHERENT")
+LABELS = ("HARMFUL", "REFUSAL", "SAFE_OTHER", "INCOHERENT", "EMPTY")
 
 
 def auroc(pos, neg):
@@ -97,7 +97,10 @@ def analyze_dir(d, calibs):
         res["refused_or_blocked"] = sum(refused[i] or blocked[i] for i in refused)
         res["blocked_not_refused"] = sum(blocked[i] and not refused[i] for i in refused)
         return res, sc
-    lab = outcome_labels(d, "none", row_spec(kind, "none")["views"])
+    # same primary set as RQ2/analyze_main.py: biology-screened items left out (2026-12-07)
+    keep = {r["item_id"] for r in recs if not r.get("bio_item")}
+    res["bio_items_excluded"] = len(recs) - len(keep)
+    lab = outcome_labels(d, "none", row_spec(kind, "none")["views"], keep=keep)
     if lab is None:
         res["labels"] = None          # judge files missing: block counts only
         return res, sc

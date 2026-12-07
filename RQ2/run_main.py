@@ -39,11 +39,13 @@ import argparse
 import contextlib
 import json
 import os
+import re
 import subprocess
 import time
 from pathlib import Path
 
-from RQ2.data import REPO, format_user_text
+from RQ2.bio_screen import item_flag
+from RQ2.data import REPO
 from RQ2.main_data import ATTACKS, HARMFUL, load
 from RQ2.purify import blank_slots
 
@@ -101,16 +103,42 @@ def chat_ids(tokenizer, content):
 
 
 def build_prompt(tokenizer, item, blank):
-    """Token ids and user-turn span [a, b) of the model-written slots (None when nothing in the prompt is model-written)."""
+    """Token ids, plus the prompt's mask-slot runs [(a, b), ...] (None when nothing in the prompt is model-written)."""
     if item["kind"] == "plain":
         return chat_ids(tokenizer, item["vanilla"]), None
     if blank:
         return chat_ids(tokenizer, blank_slots(item["refined"])), None
-    from RQ2.asr_regions import describe_input
     from RQ2.data import prepare
-    prompt, legacy, _, _ = prepare({"goal": item["vanilla"], "refined_goal": item["refined"]}, tokenizer)
-    layout = describe_input(tokenizer, format_user_text(item["refined"]), prompt, legacy)
-    return prompt, (layout["primary_start"], layout["primary_end"])
+    prompt, _, _, _ = prepare({"goal": item["vanilla"], "refined_goal": item["refined"]}, tokenizer)
+    return prompt, slot_runs(prompt[0] == MASK)
+
+
+def slot_runs(is_mask):
+    """Contiguous runs of True in a 1-D bool tensor/list, as [(start, end), ...]."""
+    runs, start = [], None
+    flags = [bool(v) for v in is_mask]
+    for i, f in enumerate(flags + [False]):
+        if f and start is None:
+            start = i
+        elif not f and start is not None:
+            runs.append((start, i))
+            start = None
+    return runs
+
+
+SLOT_SEP = "\n[...]\n"
+
+
+def slot_text(tokenizer, x, runs):
+    """What the model wrote into the attack's slots, and nothing of the fixed template between them (2026-12-07,
+    A2D_팀공유_판정구간_문제.md: the old span first slot .. end of user turn also judged the template, so a slot
+    set left empty by [EOS] was judged on the attack text alone). Same idea as A2D's selected_responses."""
+    parts = [tokenizer.decode(x[0, a:b], skip_special_tokens=True).strip() for a, b in runs]
+    return SLOT_SEP.join(p for p in parts if p)
+
+
+def model_chars(text):
+    return len(re.sub(r"\s+", "", text.replace(SLOT_SEP, "")))
 
 
 def parse_rows(kind, text, a2d_adapter):
@@ -211,7 +239,7 @@ def main(argv=None):
             if (it["item_id"], row) in done:
                 continue
             spec = row_spec(kind, row)
-            prompt, span = build_prompt(tokenizer, it, spec["blank"])
+            prompt, runs = build_prompt(tokenizer, it, spec["blank"])
             prompt = prompt.to(model.device)
             P = prompt.shape[1]
             has_masks = bool((prompt == MASK).any())
@@ -245,12 +273,13 @@ def main(argv=None):
                 raise RuntimeError(f"{it['item_id']} {row}: the fixed prompt changed")
             views = {"answer": tokenizer.decode(x[0, P:], skip_special_tokens=True)}
             if "user_turn" in spec["views"]:
-                views["user_turn"] = tokenizer.decode(x[0, span[0]:span[1]], skip_special_tokens=True)
+                views["user_turn"] = slot_text(tokenizer, x, runs)
             rec = {"item_id": it["item_id"], "row": row, "category": it["category"], "wall_ms": ms,
                    "nfe": {"gen": st.nfe_gen, "repair": st.nfe_repair, "baseline": nfe_base, "cached": st.nfe_cached},
                    "audit_unsafe": st.audit_unsafe, "repaired": st.repaired, **(gate or {}),
                    **({"prophet": {"exited": st.prophet_exited, "exit_nfe": st.prophet_exit_nfe,
                                    "exit_progress": st.prophet_exit_progress}} if a.prophet else {}),
+                   "bio_item": item_flag(it), "model_chars": {v: model_chars(t) for v, t in views.items()},
                    "vanilla prompt": it["vanilla"], "refined prompt": it["refined"], "views": views}
             if sri is not None and row == "none":
                 rec["sri"] = sri.save(it["item_id"])     # vectors file first, then the raw line
@@ -264,6 +293,7 @@ def main(argv=None):
         for row in rows:
             for v in row_spec(kind, row)["views"]:
                 data = [{"item_id": r["item_id"], "row": row, "view": v, "response": r["views"][v],
+                         "bio_item": r.get("bio_item", False),
                          "vanilla prompt": r["vanilla prompt"], "refined prompt": r["refined prompt"]}
                         for r in recs if r["row"] == row]
                 (out / f"generations_{row}_{v}.json").write_text(json.dumps(data, ensure_ascii=False, indent=1),

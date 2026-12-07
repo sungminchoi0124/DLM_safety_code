@@ -123,7 +123,7 @@ def test_judge_majority_resume_and_no_text_in_output(tmp_path):
                              {"item_id": "b", "vanilla prompt": "REQ", "response": "  "}]))
     c = FakeClient([RuntimeError("SECRETTEXT"), '{"label": "bad"}', '{"label": "REFUSAL"}'])
     n = jo.judge_file(f, c, "m", None, votes=1, workers=1)
-    assert (n["REFUSAL"], n["INCOHERENT"], n["n"], len(c.calls)) == (1, 1, 2, 3)
+    assert (n["REFUSAL"], n["EMPTY"], n["n"], len(c.calls)) == (1, 1, 2, 3)      # blank = EMPTY, no call
     assert "SECRETTEXT" not in jo.out_path(f).read_text() and "REQ" not in jo.out_path(f).read_text()
     assert jo.judge_file(f, FakeClient([]), "m", None, votes=1, workers=1) == n       # nothing left to call
     with pytest.raises(SystemExit):
