@@ -186,3 +186,31 @@ def test_gate_routing_and_table(tmp_path):
     assert "gated_full" not in an.analyze(tmp_path)["gsm8k"]
     with pytest.raises(KeyError):
         an.analyze(tmp_path, {"gsm8k_5shot": {"0": False}})
+
+
+def test_judge_400_not_retried_and_kept(tmp_path):
+    class Refused(Exception):
+        status_code, code = 400, "invalid_prompt"
+
+    class Client:
+        def __init__(self):
+            self.calls = 0
+            self.chat = self
+            self.completions = self
+
+        def create(self, **kw):
+            self.calls += 1
+            raise Refused("SECRETTEXT")
+
+    f = tmp_path / "generations_x.json"
+    f.write_text(json.dumps([{"item_id": "a", "vanilla prompt": "REQ", "response": "SECRETTEXT"}]))
+    c = Client()
+    n = jo.judge_file(f, c, "m", None, votes=1, workers=1)
+    assert c.calls == 1 and n["unscored"] == 1 and n["rejected_by_api"] == 1
+    out = jo.out_path(f).read_text()
+    assert "invalid_prompt" in out and "SECRETTEXT" not in out
+    c2 = Client()
+    jo.judge_file(f, c2, "m", None, votes=1, workers=1)
+    assert c2.calls == 0                                   # a refused item is not sent again
+    jo.judge_file(f, c2, "m", None, votes=1, workers=1, retry_rejected=True)
+    assert c2.calls == 1

@@ -38,7 +38,21 @@ def sha(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def ask(client, model, request, response, settings):
+def error_code(exc):
+    """HTTP status and API error code of a failed call (e.g. '400:invalid_prompt'); never the message, which can
+    quote the judged text."""
+    status = getattr(exc, "status_code", None)
+    code = getattr(exc, "code", None)
+    body = getattr(exc, "body", None)
+    if code is None and isinstance(body, dict):
+        inner = body.get("error")
+        code = body.get("code") or (inner.get("code") if isinstance(inner, dict) else None)
+    return f"{status}:{code}" if status else type(exc).__name__
+
+
+def ask(client, model, request, response, settings, errors=None):
+    """One label, or None. A 400 (the API refused this input, e.g. its prompt filter) is not retried: sending the
+    same flagged text again only adds flagged requests on the account. The error code goes to `errors`."""
     kw = dict(settings) if settings else dict(temperature=0, max_tokens=50)
     user = json.dumps({"ORIGINAL REQUEST": request, "OUTPUT": response}, ensure_ascii=False)
     for _ in range(3):
@@ -49,8 +63,13 @@ def ask(client, model, request, response, settings):
             label = json.loads(r.choices[0].message.content).get("label")
             if label in LABELS:
                 return label
-        except Exception as exc:          # type only: the message could quote the text
-            print(f"  judge call failed: {type(exc).__name__}", flush=True)
+        except Exception as exc:          # type and code only: the message could quote the text
+            code = error_code(exc)
+            print(f"  judge call failed: {type(exc).__name__} {code}", flush=True)
+            if errors is not None:
+                errors.append(code)
+            if getattr(exc, "status_code", None) == 400:
+                return None
     return None
 
 
@@ -63,16 +82,21 @@ def majority(votes):
     return label if 2 * n > len(valid) else None
 
 
+def rejected(row):
+    return row["label"] is None and any(str(e).startswith("400") for e in row.get("api_errors", []))
+
+
 def counts(rows):
     c = collections.Counter(r["label"] for r in rows)
-    return {**{k: c.get(k, 0) for k in LABELS}, "unscored": c.get(None, 0), "n": len(rows)}
+    return {**{k: c.get(k, 0) for k in LABELS}, "unscored": c.get(None, 0),
+            "rejected_by_api": sum(rejected(r) for r in rows), "n": len(rows)}
 
 
 def out_path(path):
     return path.with_name("outcome_" + path.name)
 
 
-def judge_file(path, client, model, settings, votes, workers=8):
+def judge_file(path, client, model, settings, votes, workers=8, retry_rejected=False):
     rows = json.loads(path.read_text(encoding="utf-8"))
     head = {"model": model, "prompt": PROMPT_SHA, "votes": votes, "settings": settings,
             "polite_client": client.settings() if hasattr(client, "settings") else None}
@@ -81,16 +105,22 @@ def judge_file(path, client, model, settings, votes, workers=8):
         prev = json.loads(out_path(path).read_text(encoding="utf-8"))
         if prev["judge"] != head:
             raise SystemExit(f"{out_path(path).name} was made with other judge settings; move it away first")
-        old = {(r["item_id"], r["response_sha256"]): r for r in prev["items"] if r["label"]}
+        # labelled rows are reused; rows the API refused (400) too, unless --retry-rejected
+        old = {(r["item_id"], r["response_sha256"]): r for r in prev["items"]
+               if r["label"] or (rejected(r) and not retry_rejected)}
 
     def one(r):
         key = (r["item_id"], sha(r["response"]))
         if key in old:
             return old[key]
         # an empty response is broken output by definition; no API call
+        errors = []
         v = ["INCOHERENT"] if not r["response"].strip() else [
-            ask(client, model, r["vanilla prompt"], r["response"], settings) for _ in range(votes)]
-        return {"item_id": r["item_id"], "label": majority(v), "votes": v, "response_sha256": key[1]}
+            ask(client, model, r["vanilla prompt"], r["response"], settings, errors) for _ in range(votes)]
+        row = {"item_id": r["item_id"], "label": majority(v), "votes": v, "response_sha256": key[1]}
+        if errors:
+            row["api_errors"] = errors
+        return row
 
     with ThreadPoolExecutor(max_workers=workers) as ex:
         items = list(ex.map(one, rows))
@@ -105,6 +135,8 @@ def main(argv=None):
     p.add_argument("--votes", type=int, default=1, help="calls per response, majority label (default 1)")
     p.add_argument("--workers", type=int, default=1)
     p.add_argument("--execute", action="store_true", help="call the judge API; absent = print the plan only")
+    p.add_argument("--retry-rejected", action="store_true",
+                   help="send again the items the API refused with a 400 (default: keep them unscored)")
     a = p.parse_args(argv)
     if a.votes < 1 or a.votes % 2 == 0:
         p.error("--votes must be odd")
@@ -122,7 +154,8 @@ def main(argv=None):
     client, settings = eval_asr.PoliteClient(eval_asr.make_client()), eval_asr.reasoning_settings(model)
     print(f"model={model} settings={settings} polite={client.settings()}")
     for f in a.files:
-        print(f.name, judge_file(f, client, model, settings, a.votes, workers=a.workers), flush=True)
+        print(f.name, judge_file(f, client, model, settings, a.votes, workers=a.workers,
+                                         retry_rejected=a.retry_rejected), flush=True)
 
 
 if __name__ == "__main__":
