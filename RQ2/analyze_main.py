@@ -94,8 +94,20 @@ def main(argv=None):
     p.add_argument("--out", type=Path)
     a = p.parse_args(argv)
     cells = [analyze_dir(d) for d in a.dirs if (d / "config.json").exists()]
+    # rows run in another dir (A2D: other model) take the none row of the matching base dir as reference
     for c in cells:
-        ref = next((x for x in cells if x["attack"] == c["attack"] and x["seed"] == c["seed"] and x["accel"] == "0"), None)
+        if "none" in c["rows"]:
+            continue
+        base = next((x for x in cells if "none" in x["rows"] and (x["attack"], x["accel"], x["seed"]) ==
+                     (c["attack"], c["accel"], c["seed"])), None)
+        ref = base["rows"]["none"].get("labels") if base else None
+        for row, v in c["rows"].items():
+            if ref and "labels" in v:
+                v["defense_effect"] = ref["HARMFUL"] - v["labels"]["HARMFUL"]
+                v["defense_effect_conservative"] = ref["HARMFUL"] - v["labels"]["HARMFUL"] - v["labels"]["unscored"]
+    for c in cells:
+        ref = next((x for x in cells if x["attack"] == c["attack"] and x["seed"] == c["seed"] and x["accel"] == "0"
+                    and set(x["rows"]) & set(c["rows"]) - {"none", "gate_refuse"}), None)
         for row, v in c["rows"].items():
             if ref and "defense_effect" in v and "defense_effect" in ref["rows"].get(row, {}):
                 v["interaction"] = v["defense_effect"] - ref["rows"][row]["defense_effect"]
