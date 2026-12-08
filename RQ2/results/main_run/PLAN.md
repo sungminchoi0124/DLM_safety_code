@@ -101,7 +101,7 @@ pilot에서 실측한 RTX 3090의 문항당 시간에 모델 로딩 1분을 더�
    - 데이터 문항 수 4종
    - 어댑터 해시, CPU 테스트
    - SRI Guard 파일 유무
-4. **SRI Guard 파일:** 팀원에게 `outputs/sri_calib/{0,A,E}_s0/sri_calib.pt`와 각 파일의 sha256을 받아 같은 경로에 둔다. 못 받으면 보정까지 함께 돌린다(`SRI_CALIB=1`).
+4. **SRI Guard 파일:** 받은 파일이 없으므로 서버에서 보정한다(2026-12-08 결정). `launch.sh`가 파일이 없으면 보정 작업 3개를 자동으로 함께 돌리고, 보정 결과 수치는 `SRI/results/calib/`에 커밋한다.
 5. **생성 시작:** `bash RQ2/vast/launch.sh`.
    - 1문항으로 모든 행을 먼저 시험한 뒤, GPU마다 실행기를 하나씩 띄운다.
    - 진행 상황은 `/root/main_logs/gpu*.status`에 남는다.
@@ -113,7 +113,7 @@ pilot에서 실측한 RTX 3090의 문항당 시간에 모델 로딩 1분을 더�
 
 ## 6. 남은 확인
 
-- [ ] SRI Guard 보정 파일 3개와 sha256(팀원)
+- [x] SRI Guard 보정: 서버에서 직접 수행(파일 없음)
 - [ ] `SRI/PREREGISTRATION.md` 확정(팀원). 보조 분석(가속 없음 Guard를 모든 가속에 적용)을 본문에 넣을지, 부록에 넣을지
 - [ ] 부트스트랩 상호작용 분석 코드(판정이 끝나기 전에 커밋)
 - [ ] WildJailbreak 생물학 차단 문항 수(서버에서 데이터를 받은 뒤 기록)

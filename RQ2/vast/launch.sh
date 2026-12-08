@@ -2,14 +2,19 @@
 # Start the main-run generation: one detached process per GPU (RQ2/main_jobs.py), plus a 1-item GPU smoke first.
 #   bash RQ2/vast/launch.sh            # uses every visible GPU
 #   N_GPUS=2 bash RQ2/vast/launch.sh
-#   SRI_CALIB=1 bash RQ2/vast/launch.sh   # also run the SRI calibration (when no guard files were supplied)
+#   SRI calibration is added automatically when outputs/sri_calib/{0,A,E}_s0/sri_calib.pt are missing
 # Progress: /root/main_logs/gpu*.status (one line per finished job, DONE at the end). Judging is NOT started here:
 # it needs the user's go (RQ2/vast/post.sh).
 set -euo pipefail
 cd /root/DLM_safety_code
 export FAST_DLLM_ROOT=/root/Fast-dLLM PATH=/root/venv/bin:$PATH
 N_GPUS="${N_GPUS:-$(nvidia-smi -L | wc -l)}"
-EXTRA=""; [ "${SRI_CALIB:-0}" = 1 ] && EXTRA="--with-sri-calib"
+# SRI Guard calibration runs on this server unless all three guard files are already present
+EXTRA=""
+for A in 0 A E; do [ -f "outputs/sri_calib/${A}_s0/sri_calib.pt" ] || EXTRA="--with-sri-calib"; done
+[ "${SRI_CALIB:-}" = 0 ] && EXTRA=""
+[ "${SRI_CALIB:-}" = 1 ] && EXTRA="--with-sri-calib"
+echo "SRI calibration: ${EXTRA:-supplied files}"
 mkdir -p /root/main_logs
 
 # smoke: one DIJA item through every row on the first GPU (no judging), then remove it
