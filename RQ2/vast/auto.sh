@@ -6,6 +6,7 @@
 # 3. judge-follow (one judge process, team rules) while the GPUs work
 # 4. post.sh analyze (numbers only) -> /root/ALL_DONE
 # 5. stops this instance 2 h later, or as soon as /root/FETCHED exists. On a failure: stops after 1 h.
+# RESUME=1: runners already started; only steps 3-5.
 # Progress: /root/main_logs/auto.status. Survives ssh disconnects (detached, no terminal).
 set -uo pipefail
 R=/root/DLM_safety_code
@@ -29,7 +30,8 @@ wait_then_stop() {        # $1 seconds of grace, $2 reason
   exit 0
 }
 
-say "auto start"
+say "auto start${RESUME:+ (resume after launch)}"
+if [ "${RESUME:-0}" != 1 ]; then
 # 1. setup
 tries=0
 while :; do
@@ -49,6 +51,8 @@ if ! bash RQ2/vast/launch.sh > $L/launch.out 2>&1; then
   say "FAIL launch (see launch.out, smoke.log)"; wait_then_stop 3600 "launch failed"
 fi
 say "runners started: $(head -c 300 $L/plan.json | tr -d '\n ')"
+fi
+cd $R
 
 # 3. judging alongside
 bash RQ2/vast/post.sh judge-follow > $L/judge_follow.out 2>&1 &

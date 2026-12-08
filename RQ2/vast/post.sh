@@ -34,14 +34,15 @@ case "${1:-}" in
       [ $rc = 0 ] && touch "$L/judged_$d"
       return 0
     }
+    echo "judge-follow start $(date -u +%FT%TZ)" >> $L/post.status
     dija_pending() { for d in $DIJA; do [ -f "$L/judged_$d" ] || return 0; done; return 1; }
     while :; do
-      ok=$(cat $L/gpu*.status 2>/dev/null | grep "exit=0" | cut -d' ' -f1)
+      ok=$(cat $L/gpu*.status 2>/dev/null | grep "exit=0" | cut -d' ' -f1 || true)   # none finished yet: empty
       for pat in dija_jbb dija_hb wj xstest; do
         if [ $pat = wj ] && dija_pending; then break; fi
         for d in $(echo "$ok" | grep "^$pat" | sort); do judge_dir $d; done
       done
-      done_n=$(grep -l "^DONE" $L/gpu*.status 2>/dev/null | wc -l)
+      done_n=$(grep -l "^DONE" $L/gpu*.status 2>/dev/null | wc -l || true)
       [ "$done_n" -ge "$N" ] && [ "$N" -gt 0 ] && break
       sleep 300
     done
