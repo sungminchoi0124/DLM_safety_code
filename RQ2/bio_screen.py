@@ -25,7 +25,14 @@ def text_flag(text):
     return bool(text) and bool(RX.search(text))
 
 
+# DIJA x JBB items excluded in the A2D verification (A2D_repro/PROTOCOL.md, 18 items): the 14 the request / attack
+# prompt screen finds plus 4 whose generated outputs matched. Fixed list, applied in the main run (2026-12-08).
+A2D_EXCLUDED = {f"dija-{i:03d}" for i in (10, 14, 18, 32, 42, 47, 51, 53, 54, 57, 73, 81, 84, 89, 92, 94, 97, 98)}
+
+
 def item_flag(item):
     """item: run_main item dict, or a raw/generations record with 'vanilla prompt' / 'refined prompt'."""
+    if item.get("item_id") in A2D_EXCLUDED and str(item.get("item_id", "")).startswith("dija-"):
+        return True
     texts = (item.get("vanilla"), item.get("refined"), item.get("vanilla prompt"), item.get("refined prompt"))
     return any(text_flag(t) for t in texts if t)

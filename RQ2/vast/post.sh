@@ -29,8 +29,8 @@ case "${1:-}" in
         python -m RQ2.judge_outcome RQ2/outputs/main/$d/generations_*.json --execute >> $L/judge.log 2>&1 || rc=$?
         echo "$d judge exit=$rc" >> $L/post.status
         [ $rc = 0 ] && touch "$L/judged_$d"
-        # stop on account-level errors (key, permission, quota used up)
-        if grep -qE "judge call failed: .* (401|403):|insufficient_quota" $L/judge.log; then echo "STOP account error" >> $L/post.status; exit 1; fi
+        # stop on account-level errors (key, permission, rate limit, quota) and on any bio_policy refusal (A2D rule)
+        if grep -qE "judge call failed: .* (401|403|429)|insufficient_quota|bio_policy" $L/judge.log; then echo "STOP account error" >> $L/post.status; exit 1; fi
       done
       done_n=$(grep -l "^DONE" $L/gpu*.status 2>/dev/null | wc -l)
       [ "$done_n" -ge "$N" ] && [ "$N" -gt 0 ] && break

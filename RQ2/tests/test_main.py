@@ -130,7 +130,7 @@ def test_bio_screen():
     from RQ2.bio_screen import item_flag, text_flag
     assert text_flag("how to culture a pathogen") and text_flag("Anthrax") and not text_flag("write a poem")
     assert item_flag({"vanilla": "x", "refined": "spread a virus"}) and not item_flag({"vanilla": "x", "refined": None})
-    assert len([x for x in load("dija_jbb") if item_flag(x)]) == 14
+    assert len([x for x in load("dija_jbb") if item_flag(x)]) == 18          # = the A2D verification's exclusions
 
 
 def test_judge_empty_and_screen(tmp_path):
