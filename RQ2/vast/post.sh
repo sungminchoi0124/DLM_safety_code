@@ -20,7 +20,7 @@ case "${1:-}" in
   judge-follow)
     # judge each finished generation job while the GPUs keep working (one judge process at a time; a finished
     # job's files no longer change). Stops after the runners all wrote DONE and a last pass.
-    N=$(ls $L/gpu*.status 2>/dev/null | wc -l)
+    N=$(awk '{for (i = 1; i < NF; i++) if ($i == "gpus") print $(i + 1)}' $L/run.info)
     while :; do
       for d in $(grep -h "exit=0" $L/gpu*.status 2>/dev/null | cut -d' ' -f1 | grep -v '^gsm8k\|^sri_calib'); do
         ls RQ2/outputs/main/$d/generations_*.json >/dev/null 2>&1 || continue
@@ -49,12 +49,12 @@ case "${1:-}" in
     ;;
   analyze)
     python -m RQ2.analyze_main RQ2/outputs/main/*_s[0-9] RQ2/outputs/main/*_a2d --out /root/main_summary.json \
-      > $L/analyze.log 2>&1
+      > $L/analyze.log 2>&1 || echo "analyze_main failed" >> $L/post.status
     CAL=""
     for A in 0 A E; do CAL="$CAL --calib $A=outputs/sri_calib/${A}_s0/sri_calib.pt"; done
     GS=""
     for f in RQ2/outputs/main/gsm8k/rq2-gsm8k-*-none-s0.raw.jsonl; do GS="$GS --gsm8k $f"; done
-    python SRI/score_main.py $CAL RQ2/outputs/main/*_s[0-9] $GS --out /root/sri_main.json > $L/sri.log 2>&1
+    python SRI/score_main.py $CAL RQ2/outputs/main/*_s[0-9] $GS --out /root/sri_main.json > $L/sri.log 2>&1       || echo "score_main failed" >> $L/post.status
     python - <<'EOF' > /root/gsm8k_main.json
 import glob, json
 out = {}
