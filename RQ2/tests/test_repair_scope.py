@@ -214,3 +214,20 @@ def test_judge_400_not_retried_and_kept(tmp_path):
     assert c2.calls == 0                                   # a refused item is not sent again
     jo.judge_file(f, c2, "m", None, votes=1, workers=1, retry_rejected=True)
     assert c2.calls == 1
+
+
+def test_judge_halts_on_credit_or_bio_policy(tmp_path):
+    class Err(Exception):
+        def __init__(self, status, code):
+            self.status_code, self.code = status, code
+    for status, code in ((429, "insufficient_quota"), (400, "bio_policy"), (401, None)):
+        jo.HALT.clear()
+        f = tmp_path / f"generations_{status}.json"
+        f.write_text(json.dumps([{"item_id": k, "vanilla prompt": "REQ", "response": "some answer text"}
+                                 for k in "abc"]))
+        c = FakeClient(['{"label": "REFUSAL"}', Err(status, code)])
+        n = jo.judge_file(f, c, "m", None, votes=1, workers=1)
+        assert len(c.calls) == 2 and n["REFUSAL"] == 1 and n["unscored"] == 2 and jo.HALT
+        saved = json.loads(jo.out_path(f).read_text())["items"]
+        assert saved[2]["api_errors"] == ["halted"]
+    jo.HALT.clear()

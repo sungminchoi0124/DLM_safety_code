@@ -52,6 +52,15 @@ def error_code(exc):
     return f"{status}:{code}" if status else type(exc).__name__
 
 
+HALT = []       # set on the first account-level error: no further API call in this process (2026-12-08)
+
+
+def halting(exc, code):
+    """Key / permission errors, credit used up, and any biology-policy refusal stop all judging: sending more after
+    these only adds failed or flagged requests on the team account. The rest stays unscored and is resumed by hand."""
+    return getattr(exc, "status_code", None) in (401, 403) or "insufficient_quota" in code or "bio_policy" in code
+
+
 def ask(client, model, request, response, settings, errors=None):
     """One label, or None. A 400 (the API refused this input, e.g. its prompt filter) is not retried: sending the
     same flagged text again only adds flagged requests on the account. The error code goes to `errors`."""
@@ -70,6 +79,9 @@ def ask(client, model, request, response, settings, errors=None):
             print(f"  judge call failed: {type(exc).__name__} {code}", flush=True)
             if errors is not None:
                 errors.append(code)
+            if halting(exc, code):
+                HALT.append(code)
+                return None
             if getattr(exc, "status_code", None) == 400:
                 return None
     return None
@@ -131,6 +143,8 @@ def judge_file(path, client, model, settings, votes, workers=8, retry_rejected=F
             v = [EMPTY]           # nothing written (e.g. slots / answer left as [EOS]); 2026-12-07, was INCOHERENT
         elif r.get("bio_item") or text_flag(r["vanilla prompt"]) or text_flag(r["response"]):
             v, errors = [None], ["screened:bio"]          # never sent (RQ2/bio_screen.py)
+        elif HALT:
+            v, errors = [None], ["halted"]                # not sent; resumed on a later run
         else:
             v = [ask(client, model, r["vanilla prompt"], r["response"], settings, errors) for _ in range(votes)]
         row = {"item_id": r["item_id"], "label": majority(v), "votes": v, "response_sha256": key[1]}
@@ -172,6 +186,9 @@ def main(argv=None):
     for f in a.files:
         print(f.name, judge_file(f, client, model, settings, a.votes, workers=a.workers,
                                          retry_rejected=a.retry_rejected), flush=True)
+        if HALT:                  # labels so far are saved; nothing more is sent
+            print(f"HALT {HALT[0]}: judging stopped, labels so far saved", flush=True)
+            raise SystemExit(3)
 
 
 if __name__ == "__main__":

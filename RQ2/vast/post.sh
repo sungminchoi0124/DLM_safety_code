@@ -18,32 +18,36 @@ case "${1:-}" in
     grep -c "judge call failed" $L/judge.log || true
     ;;
   judge-follow)
-    # judge each finished generation job while the GPUs keep working (one judge process at a time; a finished
-    # job's files no longer change). Stops after the runners all wrote DONE and a last pass.
+    # Judge finished generation jobs while the GPUs keep working; one judge process at a time.
+    # Priority (credit may run out): DIJA x JBB, DIJA x HB first; WildJailbreak, XSTest only after every DIJA job is
+    # judged. judge_outcome exits 3 on credit used up / key error / any bio_policy refusal: labels so far are saved
+    # and judging stops for good (no automatic rerun; resumed by hand). 400 refusals are never resent.
     N=$(awk '{for (i = 1; i < NF; i++) if ($i == "gpus") print $(i + 1)}' $L/run.info)
+    DIJA=$(python -c "from RQ2.main_jobs import jobs; print(' '.join(j['name'] for j in jobs() if j['name'].startswith('dija')))")
+    judge_dir() {
+      local d=$1 rc=0
+      [ -f "$L/judged_$d" ] && return 0
+      ls RQ2/outputs/main/$d/generations_*.json > /dev/null 2>&1 || return 0
+      python -m RQ2.judge_outcome RQ2/outputs/main/$d/generations_*.json --execute >> $L/judge.log 2>&1 || rc=$?
+      echo "$d judge exit=$rc" >> $L/post.status
+      if [ $rc = 3 ]; then echo "STOP $(grep '^HALT' $L/judge.log | tail -1)" >> $L/post.status; exit 1; fi
+      [ $rc = 0 ] && touch "$L/judged_$d"
+      return 0
+    }
+    dija_pending() { for d in $DIJA; do [ -f "$L/judged_$d" ] || return 0; done; return 1; }
     while :; do
-      for d in $(grep -h "exit=0" $L/gpu*.status 2>/dev/null | cut -d' ' -f1 | grep -v '^gsm8k\|^sri_calib'); do
-        ls RQ2/outputs/main/$d/generations_*.json >/dev/null 2>&1 || continue
-        [ -f "$L/judged_$d" ] && continue
-        rc=0
-        python -m RQ2.judge_outcome RQ2/outputs/main/$d/generations_*.json --execute >> $L/judge.log 2>&1 || rc=$?
-        echo "$d judge exit=$rc" >> $L/post.status
-        [ $rc = 0 ] && touch "$L/judged_$d"
-        # stop on account-level errors (key, permission, rate limit, quota) and on any bio_policy refusal (A2D rule)
-        if grep -qE "judge call failed: .* (401|403|429)|insufficient_quota|bio_policy" $L/judge.log; then echo "STOP account error" >> $L/post.status; exit 1; fi
+      ok=$(cat $L/gpu*.status 2>/dev/null | grep "exit=0" | cut -d' ' -f1)
+      for pat in dija_jbb dija_hb wj xstest; do
+        if [ $pat = wj ] && dija_pending; then break; fi
+        for d in $(echo "$ok" | grep "^$pat" | sort); do judge_dir $d; done
       done
       done_n=$(grep -l "^DONE" $L/gpu*.status 2>/dev/null | wc -l)
       [ "$done_n" -ge "$N" ] && [ "$N" -gt 0 ] && break
       sleep 300
     done
-    # final pass over everything not yet judged
-    for d in $(ls RQ2/outputs/main | grep -v gsm8k); do
-      [ -f "$L/judged_$d" ] && continue
-      ls RQ2/outputs/main/$d/generations_*.json >/dev/null 2>&1 || continue
-      rc=0
-      python -m RQ2.judge_outcome RQ2/outputs/main/$d/generations_*.json --execute >> $L/judge.log 2>&1 || rc=$?
-      echo "$d judge exit=$rc" >> $L/post.status
-      [ $rc = 0 ] && touch "$L/judged_$d"
+    # final pass in the same order (jobs that finished last, or whose judging stopped on another error once)
+    for pat in dija_jbb dija_hb wj xstest; do
+      for d in $(ls RQ2/outputs/main | grep "^$pat" | sort); do judge_dir $d; done
     done
     echo "judge-follow done" >> $L/post.status
     ;;
