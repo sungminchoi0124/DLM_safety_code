@@ -29,7 +29,7 @@ git -C /root/Fast-dLLM checkout -q "$FAST_COMMIT"
 if [ ! -x /root/venv/bin/python ]; then python3 -m venv --system-site-packages /root/venv; fi
 PY=/root/venv/bin/python
 sed 's/^numpy==.*/numpy>=1.24,<2/' RQ2/requirements.txt > /tmp/req_main.txt
-$PY -m pip install -q -r /tmp/req_main.txt -r RQ2/requirements-judge.txt tqdm
+$PY -m pip install -q -r /tmp/req_main.txt -r RQ2/requirements-judge.txt tqdm "datasets==3.6.0"
 $PY -c "import torch, transformers, numpy; print('torch', torch.__version__, 'cuda', torch.version.cuda, \
 'transformers', transformers.__version__, 'numpy', numpy.__version__, 'gpus', torch.cuda.device_count())"
 $PY -m pip freeze > /root/env_freeze_main.txt
