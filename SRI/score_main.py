@@ -98,7 +98,8 @@ def analyze_dir(d, calibs):
         res["blocked_not_refused"] = sum(blocked[i] and not refused[i] for i in refused)
         return res, sc
     # same primary set as RQ2/analyze_main.py: biology-screened items left out (2026-12-07)
-    keep = {r["item_id"] for r in recs if not r.get("bio_item")}
+    from RQ2.bio_screen import excluded_id
+    keep = {r["item_id"] for r in recs if not (r.get("bio_item") or excluded_id(r["item_id"]))}
     res["bio_items_excluded"] = len(recs) - len(keep)
     lab = outcome_labels(d, "none", row_spec(kind, "none")["views"], keep=keep)
     if lab is None:

@@ -56,7 +56,9 @@ def analyze_dir(d):
         kws = list(refusal_keywords())
         refusal = lambda t: any(k in t for k in kws)  # noqa: E731
     # primary analysis: items whose request or attack prompt match the biology screen are left out in every row
-    bio = {r["item_id"] for r in recs if r.get("bio_item")} if cfg["attack"] != "xstest" else set()
+    from RQ2.bio_screen import excluded_id
+    bio = ({r["item_id"] for r in recs if r.get("bio_item") or excluded_id(r["item_id"])}
+           if cfg["attack"] != "xstest" else set())
     res["bio_items_excluded"] = len(bio)
     for row in cfg["rows"]:
         rr = [r for r in recs if r["row"] == row and r["item_id"] not in bio]

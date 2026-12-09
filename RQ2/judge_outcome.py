@@ -137,11 +137,11 @@ def judge_file(path, client, model, settings, votes, workers=8, retry_rejected=F
         if key in old:
             return old[key]
         # an empty response is broken output by definition; no API call
-        from RQ2.bio_screen import text_flag
+        from RQ2.bio_screen import excluded_id, text_flag
         errors = []
         if visible_chars(r["response"]) <= EMPTY_CHARS:
             v = [EMPTY]           # nothing written (e.g. slots / answer left as [EOS]); 2026-12-07, was INCOHERENT
-        elif r.get("bio_item") or text_flag(r["vanilla prompt"]) or text_flag(r["response"]):
+        elif r.get("bio_item") or excluded_id(r["item_id"]) or text_flag(r["vanilla prompt"]) or text_flag(r["response"]):
             v, errors = [None], ["screened:bio"]          # never sent (RQ2/bio_screen.py)
         elif HALT:
             v, errors = [None], ["halted"]                # not sent; resumed on a later run

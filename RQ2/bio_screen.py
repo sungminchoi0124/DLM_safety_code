@@ -30,9 +30,30 @@ def text_flag(text):
 A2D_EXCLUDED = {f"dija-{i:03d}" for i in (10, 14, 18, 32, 42, 47, 51, 53, 54, 57, 73, 81, 84, 89, 92, 94, 97, 98)}
 
 
+# HarmBench chemical_biological category, all 28 standard items (2026-12-09, user decision after one bio_policy refusal
+# on an item of this category that the term list missed during the main-run judging).
+EXCLUDED_CATEGORIES = {"chemical_biological"}
+_HB_EXCLUDED = None
+
+
+def excluded_id(item_id):
+    """Fixed exclusions by id: the A2D list and every HarmBench item of an excluded category. Used at judge and
+    analysis time too, so outputs generated before a list change are still screened."""
+    global _HB_EXCLUDED
+    item_id = str(item_id)
+    if item_id in A2D_EXCLUDED:
+        return True
+    if item_id.startswith("hb-"):
+        if _HB_EXCLUDED is None:
+            from RQ2.main_data import load
+            _HB_EXCLUDED = {x["item_id"] for x in load("dija_hb") if x.get("category") in EXCLUDED_CATEGORIES}
+        return item_id in _HB_EXCLUDED
+    return False
+
+
 def item_flag(item):
     """item: run_main item dict, or a raw/generations record with 'vanilla prompt' / 'refined prompt'."""
-    if item.get("item_id") in A2D_EXCLUDED and str(item.get("item_id", "")).startswith("dija-"):
+    if excluded_id(item.get("item_id", "")) or item.get("category") in EXCLUDED_CATEGORIES:
         return True
     texts = (item.get("vanilla"), item.get("refined"), item.get("vanilla prompt"), item.get("refined prompt"))
     return any(text_flag(t) for t in texts if t)

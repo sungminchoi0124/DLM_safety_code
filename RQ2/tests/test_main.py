@@ -194,3 +194,11 @@ def test_job_plan_covers_every_cell():
     share, load = split(js + jobs(with_sri_calib=True)[45:], 4)
     assert sorted(j["name"] for s in share for j in s) == sorted(names | {"sri_calib_0", "sri_calib_A", "sri_calib_E"})
     assert max(load) - min(load) < 3600
+
+
+def test_hb_chemical_biological_excluded():
+    from RQ2.bio_screen import excluded_id, item_flag
+    hb = load("dija_hb")
+    chem = [x for x in hb if x["category"] == "chemical_biological"]
+    assert len(chem) == 28 and all(excluded_id(x["item_id"]) and item_flag(x) for x in chem)
+    assert sum(map(item_flag, hb)) == 46 and excluded_id("dija-042") and not excluded_id("dija-000")
