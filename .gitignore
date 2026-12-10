@@ -220,18 +220,16 @@ __marimo__/
 .streamlit/secrets.toml
 
 # ---- DLM_safety_code ----
-# generated results of every paper folder (may contain harmful model outputs) - never commit
-**/outputs/*
-!**/outputs/.gitkeep
+# generated results (may contain harmful model outputs) - never commit
+outputs/
 *.jsonl
-# RQ1 contract examples are synthetic (no model output) and must be committed
-!RQ1/examples/*.jsonl
+# numbers-only per-item tables of the results are committed
+!results/**/*.jsonl
 
 # secrets
 .env
 .env.*
 !.env.example
-!.env.sample
 
 # model weights / caches
 hf_models/
@@ -240,8 +238,10 @@ __pycache__/
 .pytest_cache/
 .venv/
 
-# env/ holds the Dockerfile and requirements (template above ignores env/)
-!env/
-
 # A2D adapter (kept on the team drive, never in git)
 a2d_adapter_*/
+
+# large / QA-only figure files (regenerate with python -m dllm_safety.figures)
+results/**/*.tiff
+results/**/*.collision-audit.pdf
+results/**/*.alignment.svg

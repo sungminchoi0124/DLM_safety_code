@@ -1,6 +1,9 @@
 [submodule "third_party/DIJA"]
-	path = DIJA/third_party/DIJA
+	path = third_party/DIJA
 	url = https://github.com/ZichenWen1/DIJA
-[submodule "DiffuGuard/third_party/DiffuGuard"]
-	path = DiffuGuard/third_party/DiffuGuard
+[submodule "third_party/DiffuGuard"]
+	path = third_party/DiffuGuard
 	url = https://github.com/niez233/DiffuGuard
+[submodule "third_party/Fast-dLLM"]
+	path = third_party/Fast-dLLM
+	url = https://github.com/NVlabs/Fast-dLLM.git

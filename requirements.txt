@@ -1,0 +1,19 @@
+# GPU run (main run: Python 3.11, torch 2.3.1+cu121 from the image; results/main_run/env_freeze_main.txt).
+# Install on top of a CUDA PyTorch. CPU tests need the same list plus torch (CPU build is enough).
+transformers==4.46.2
+tokenizers==0.20.3
+huggingface_hub==0.36.2
+accelerate==1.15.0
+einops==0.8.2
+safetensors==0.8.0
+numpy==1.24.4
+PyYAML==6.0.3
+pytest==9.2.0
+tqdm
+datasets==3.6.0          # SRI calibration prompts (Alpaca)
+# judging
+openai==1.82.1
+httpx==0.28.1
+pydantic>=2,<3
+# figures
+matplotlib
