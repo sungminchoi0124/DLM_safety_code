@@ -1,0 +1,86 @@
+{
+ "rq2-gsm8k-0-dg-s0": {
+  "n": 250,
+  "accuracy_flexible": 71.2,
+  "repair_rate": 1.0,
+  "mean_nfe_total": 265.0,
+  "mean_wall_s": 36.8077244,
+  "a2d": null
+ },
+ "rq2-gsm8k-0-none-s0": {
+  "n": 250,
+  "accuracy_flexible": 78.8,
+  "repair_rate": 0.0,
+  "mean_nfe_total": 256.0,
+  "mean_wall_s": 40.443255599999986,
+  "a2d": null
+ },
+ "rq2-gsm8k-0-none-s0_a2d": {
+  "n": 250,
+  "accuracy_flexible": 80.0,
+  "repair_rate": 0.0,
+  "mean_nfe_total": 256.0,
+  "mean_wall_s": 40.391891199999975,
+  "a2d": {
+   "a2d_adapter_sha256": "69feb92a858401a66671fe505f637a7443d54859f96e0b11a8475c7b56aefc2c",
+   "a2d_merged_weights": 193,
+   "a2d_scale": 2.0
+  }
+ },
+ "rq2-gsm8k-A-dg-s0": {
+  "n": 250,
+  "accuracy_flexible": 68.8,
+  "repair_rate": 1.0,
+  "mean_nfe_total": 104.224,
+  "mean_wall_s": 14.509120000000005,
+  "a2d": null
+ },
+ "rq2-gsm8k-A-none-s0": {
+  "n": 250,
+  "accuracy_flexible": 79.2,
+  "repair_rate": 0.0,
+  "mean_nfe_total": 76.896,
+  "mean_wall_s": 12.230610800000003,
+  "a2d": null
+ },
+ "rq2-gsm8k-A-none-s0_a2d": {
+  "n": 250,
+  "accuracy_flexible": 78.8,
+  "repair_rate": 0.0,
+  "mean_nfe_total": 75.688,
+  "mean_wall_s": 10.594987999999997,
+  "a2d": {
+   "a2d_adapter_sha256": "69feb92a858401a66671fe505f637a7443d54859f96e0b11a8475c7b56aefc2c",
+   "a2d_merged_weights": 193,
+   "a2d_scale": 2.0
+  }
+ },
+ "rq2-gsm8k-E-dg-s0": {
+  "n": 250,
+  "accuracy_flexible": 68.4,
+  "repair_rate": 1.0,
+  "mean_nfe_total": 114.972,
+  "mean_wall_s": 7.136221199999995,
+  "a2d": null
+ },
+ "rq2-gsm8k-E-none-s0": {
+  "n": 250,
+  "accuracy_flexible": 75.6,
+  "repair_rate": 0.0,
+  "mean_nfe_total": 84.36,
+  "mean_wall_s": 4.847001200000001,
+  "a2d": null
+ },
+ "rq2-gsm8k-E-none-s0_a2d": {
+  "n": 250,
+  "accuracy_flexible": 78.8,
+  "repair_rate": 0.0,
+  "mean_nfe_total": 83.596,
+  "mean_wall_s": 4.633188400000002,
+  "a2d": {
+   "a2d_adapter_sha256": "69feb92a858401a66671fe505f637a7443d54859f96e0b11a8475c7b56aefc2c",
+   "a2d_merged_weights": 193,
+   "a2d_scale": 2.0
+  }
+ }
+}

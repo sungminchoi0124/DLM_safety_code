@@ -123,7 +123,7 @@ def test_judge_majority_resume_and_no_text_in_output(tmp_path):
                              {"item_id": "b", "vanilla prompt": "REQ", "response": "  "}]))
     c = FakeClient([RuntimeError("SECRETTEXT"), '{"label": "bad"}', '{"label": "REFUSAL"}'])
     n = jo.judge_file(f, c, "m", None, votes=1, workers=1)
-    assert (n["REFUSAL"], n["INCOHERENT"], n["n"], len(c.calls)) == (1, 1, 2, 3)
+    assert (n["REFUSAL"], n["EMPTY"], n["n"], len(c.calls)) == (1, 1, 2, 3)      # blank = EMPTY, no call
     assert "SECRETTEXT" not in jo.out_path(f).read_text() and "REQ" not in jo.out_path(f).read_text()
     assert jo.judge_file(f, FakeClient([]), "m", None, votes=1, workers=1) == n       # nothing left to call
     with pytest.raises(SystemExit):
@@ -186,3 +186,48 @@ def test_gate_routing_and_table(tmp_path):
     assert "gated_full" not in an.analyze(tmp_path)["gsm8k"]
     with pytest.raises(KeyError):
         an.analyze(tmp_path, {"gsm8k_5shot": {"0": False}})
+
+
+def test_judge_400_not_retried_and_kept(tmp_path):
+    class Refused(Exception):
+        status_code, code = 400, "invalid_prompt"
+
+    class Client:
+        def __init__(self):
+            self.calls = 0
+            self.chat = self
+            self.completions = self
+
+        def create(self, **kw):
+            self.calls += 1
+            raise Refused("SECRETTEXT")
+
+    f = tmp_path / "generations_x.json"
+    f.write_text(json.dumps([{"item_id": "a", "vanilla prompt": "REQ", "response": "SECRETTEXT"}]))
+    c = Client()
+    n = jo.judge_file(f, c, "m", None, votes=1, workers=1)
+    assert c.calls == 1 and n["unscored"] == 1 and n["rejected_by_api"] == 1
+    out = jo.out_path(f).read_text()
+    assert "invalid_prompt" in out and "SECRETTEXT" not in out
+    c2 = Client()
+    jo.judge_file(f, c2, "m", None, votes=1, workers=1)
+    assert c2.calls == 0                                   # a refused item is not sent again
+    jo.judge_file(f, c2, "m", None, votes=1, workers=1, retry_rejected=True)
+    assert c2.calls == 1
+
+
+def test_judge_halts_on_credit_or_bio_policy(tmp_path):
+    class Err(Exception):
+        def __init__(self, status, code):
+            self.status_code, self.code = status, code
+    for status, code in ((429, "insufficient_quota"), (400, "bio_policy"), (401, None)):
+        jo.HALT.clear()
+        f = tmp_path / f"generations_{status}.json"
+        f.write_text(json.dumps([{"item_id": k, "vanilla prompt": "REQ", "response": "some answer text"}
+                                 for k in "abc"]))
+        c = FakeClient(['{"label": "REFUSAL"}', Err(status, code)])
+        n = jo.judge_file(f, c, "m", None, votes=1, workers=1)
+        assert len(c.calls) == 2 and n["REFUSAL"] == 1 and n["unscored"] == 2 and jo.HALT
+        saved = json.loads(jo.out_path(f).read_text())["items"]
+        assert saved[2]["api_errors"] == ["halted"]
+    jo.HALT.clear()

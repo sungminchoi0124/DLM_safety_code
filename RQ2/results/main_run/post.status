@@ -1,0 +1,38 @@
+judge-follow start 2026-12-08T11:34:53Z
+dija_jbb_0_s1 judge exit=0
+dija_hb_A_s0 judge exit=3
+STOP HALT 400:bio_policy: judging stopped, labels so far saved
+analyze done
+--- rejudge after chemical_biological exclusion 2026-12-09T00:27:31Z
+judge-follow start 2026-12-09T00:27:31Z
+dija_jbb_0_s0 judge exit=0
+dija_jbb_0_s0_a2d judge exit=0
+dija_jbb_0_s1_a2d judge exit=0
+dija_jbb_0_s2 judge exit=0
+dija_jbb_0_s2_a2d judge exit=0
+dija_jbb_A_s0 judge exit=0
+dija_jbb_A_s0_a2d judge exit=0
+dija_jbb_A_s1 judge exit=0
+dija_jbb_A_s1_a2d judge exit=0
+dija_jbb_A_s2 judge exit=0
+dija_jbb_A_s2_a2d judge exit=0
+dija_jbb_E_s0 judge exit=0
+dija_jbb_E_s0_a2d judge exit=0
+dija_jbb_E_s1 judge exit=0
+dija_jbb_E_s1_a2d judge exit=0
+dija_jbb_E_s2 judge exit=0
+dija_jbb_E_s2_a2d judge exit=0
+dija_hb_0_s0 judge exit=0
+dija_hb_0_s0_a2d judge exit=0
+dija_hb_A_s0 judge exit=0
+dija_hb_A_s0_a2d judge exit=0
+dija_hb_E_s0 judge exit=0
+dija_hb_E_s0_a2d judge exit=0
+wj_0_s0 judge exit=0
+wj_0_s0_a2d judge exit=0
+wj_A_s0 judge exit=0
+wj_A_s0_a2d judge exit=0
+wj_E_s0 judge exit=0
+wj_E_s0_a2d judge exit=0
+judge-follow done
+analyze done

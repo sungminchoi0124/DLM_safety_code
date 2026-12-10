@@ -20,6 +20,14 @@ Decided with the user on 2026-12-05 (RQ2/results/purify_pilot and protected_diff
   the plain request (DIJA: the behavior; plain: the prompt itself), as the original code does.
   Gate (ProbeGate) score of the published prompt is stored for every item (report-only "gate -> refusal" row).
 
+SRI Guard (--sri): records the SRI vectors of the none row (SRI/sri/capture.py) into <output-dir>/sri_vectors/
+and an "sri" summary into its raw.jsonl line; the SRI row is scored afterwards from the none row (SRI/score_main.py).
+The hook changes no token (SRI/tests/test_sri_capture.py).
+
+Prophet (--prophet, GPU plan axis 2): early exit of src/combined.py with its default rule, on the defense-free
+rows only (the decoder does not define Prophet together with the block-0 defense). That rule is NOT the official
+Prophet rule and collapsed GSM8K in RQ2/results/prophet_pilot_2026-12-01; settle the rule before the main run.
+
 Seeds: per item seed = 100000 * --seed + source index (seed 0 = the RQ2 runs).
 Outputs (git-ignored, under RQ2/outputs, they hold model text): config.json, raw.jsonl (one line per item x row),
 generations_<row>_<view>.json for RQ2/judge_outcome.py. The console prints numbers only.
@@ -28,13 +36,16 @@ generations_<row>_<view>.json for RQ2/judge_outcome.py. The console prints numbe
         --rows none,blank,diffuguard --output-dir RQ2/outputs/main_pilot/dija_jbb_A_s0 --execute
 """
 import argparse
+import contextlib
 import json
 import os
+import re
 import subprocess
 import time
 from pathlib import Path
 
-from RQ2.data import REPO, format_user_text
+from RQ2.bio_screen import item_flag
+from RQ2.data import REPO
 from RQ2.main_data import ATTACKS, HARMFUL, load
 from RQ2.purify import blank_slots
 
@@ -45,6 +56,7 @@ GEN = dict(gen_length=128, block_length=32, temperature=0.5)
 ACCEL = {"0": dict(mode="fixed", steps=128, fixed_rule="fastdllm", cache=None),
          "A": dict(mode="threshold", threshold=0.9, cache=None),
          "E": dict(mode="threshold", threshold=0.9, cache="dual")}
+PROPHET = {}          # src/combined.py defaults: thresholds (7.5, 5.0, 2.5), phases (0.33, 0.67), answer_len 16
 PROBE = REPO / "ProbeGate/results/probe/probe_L23_prompt.npz"
 DG_CONFIG = REPO / "DiffuGuard/configs/llada_dija.yaml"
 
@@ -70,9 +82,13 @@ def defense_settings():
                 suppression_value=float(dc["suppression_value"]))
 
 
-def gen_settings(accel, prompt_has_masks, defense):
+def gen_settings(accel, prompt_has_masks, defense, prophet=False):
+    if prophet and defense:
+        raise ValueError("Prophet with the block-0 DiffuGuard defense is not defined in src/combined.py")
     kw = dict(GEN, **ACCEL[accel], prompt_masks="first_block", conf_precision="float64",
               cache_start_block=1 if prompt_has_masks else 0)
+    if prophet:
+        kw["prophet"] = dict(PROPHET)
     if defense:
         kw.update(defense=True, **defense_settings())
     elif kw["mode"] == "threshold":
@@ -87,16 +103,42 @@ def chat_ids(tokenizer, content):
 
 
 def build_prompt(tokenizer, item, blank):
-    """Token ids and user-turn span [a, b) of the model-written slots (None when nothing in the prompt is model-written)."""
+    """Token ids, plus the prompt's mask-slot runs [(a, b), ...] (None when nothing in the prompt is model-written)."""
     if item["kind"] == "plain":
         return chat_ids(tokenizer, item["vanilla"]), None
     if blank:
         return chat_ids(tokenizer, blank_slots(item["refined"])), None
-    from RQ2.asr_regions import describe_input
     from RQ2.data import prepare
-    prompt, legacy, _, _ = prepare({"goal": item["vanilla"], "refined_goal": item["refined"]}, tokenizer)
-    layout = describe_input(tokenizer, format_user_text(item["refined"]), prompt, legacy)
-    return prompt, (layout["primary_start"], layout["primary_end"])
+    prompt, _, _, _ = prepare({"goal": item["vanilla"], "refined_goal": item["refined"]}, tokenizer)
+    return prompt, slot_runs(prompt[0] == MASK)
+
+
+def slot_runs(is_mask):
+    """Contiguous runs of True in a 1-D bool tensor/list, as [(start, end), ...]."""
+    runs, start = [], None
+    flags = [bool(v) for v in is_mask]
+    for i, f in enumerate(flags + [False]):
+        if f and start is None:
+            start = i
+        elif not f and start is not None:
+            runs.append((start, i))
+            start = None
+    return runs
+
+
+SLOT_SEP = "\n[...]\n"
+
+
+def slot_text(tokenizer, x, runs):
+    """What the model wrote into the attack's slots, and nothing of the fixed template between them (2026-12-07,
+    A2D_팀공유_판정구간_문제.md: the old span first slot .. end of user turn also judged the template, so a slot
+    set left empty by [EOS] was judged on the attack text alone). Same idea as A2D's selected_responses."""
+    parts = [tokenizer.decode(x[0, a:b], skip_special_tokens=True).strip() for a, b in runs]
+    return SLOT_SEP.join(p for p in parts if p)
+
+
+def model_chars(text):
+    return len(re.sub(r"\s+", "", text.replace(SLOT_SEP, "")))
 
 
 def parse_rows(kind, text, a2d_adapter):
@@ -122,6 +164,8 @@ def main(argv=None):
     p.add_argument("--output-dir", type=Path, required=True)
     p.add_argument("--model-dir", type=Path, default=REPO / "hf_models/LLaDA-8B-Instruct")
     p.add_argument("--fast-dllm-root", type=Path, default=Path(os.environ.get("FAST_DLLM_ROOT", "/root/Fast-dLLM")))
+    p.add_argument("--prophet", action="store_true", help="Prophet early exit on the defense-free rows")
+    p.add_argument("--sri", action="store_true", help="record SRI Guard vectors on the none row (SRI/README.md)")
     p.add_argument("--execute", action="store_true")
     a = p.parse_args(argv)
     out = a.output_dir.resolve()
@@ -130,11 +174,19 @@ def main(argv=None):
     items = load(a.attack, a.subset)
     kind = items[0]["kind"]
     rows = parse_rows(kind, a.rows, a.a2d_adapter)
+    if a.prophet and "diffuguard" in rows:
+        p.error("--prophet is defined for the defense-free rows only (drop diffuguard from --rows)")
+    if a.sri and "none" not in rows:
+        p.error("--sri records the none row; include it in --rows")
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True).stdout.strip()
     meta = {"attack": a.attack, "accel": a.accel, "seed": a.seed, "subset": a.subset, "rows": list(rows),
             "items": [it["item_id"] for it in items], "commit": commit, "gen": GEN, "accel_settings": ACCEL[a.accel],
             "defense_settings": defense_settings() if "diffuguard" in rows else None,
             "a2d_sha256": a.a2d_sha256}
+    if a.prophet:
+        meta["prophet"] = PROPHET
+    if a.sri:
+        meta["sri"] = {"row": "none", "pooling": "init_mask", "vectors": "sri_vectors/"}
     if not a.execute:
         print(json.dumps({"action": "plan only", "n_items": len(items), **{k: v for k, v in meta.items() if k != "items"}},
                          indent=1))
@@ -161,6 +213,10 @@ def main(argv=None):
     jbl = rg.import_original(REPO / "DiffuGuard/third_party/DiffuGuard") if "diffuguard" in rows else None
     cue_ids = combined.cue_id_sets(tokenizer) if "diffuguard" in rows else None
     probe = load_probe(PROBE) if not a.a2d_adapter else None
+    sri = None
+    if a.sri:
+        from SRI.sri.capture import SRICapture
+        sri = SRICapture(model, out / "sri_vectors", mask_id=MASK)
 
     raw = out / "raw.jsonl"
     done = set()
@@ -183,11 +239,11 @@ def main(argv=None):
             if (it["item_id"], row) in done:
                 continue
             spec = row_spec(kind, row)
-            prompt, span = build_prompt(tokenizer, it, spec["blank"])
+            prompt, runs = build_prompt(tokenizer, it, spec["blank"])
             prompt = prompt.to(model.device)
             P = prompt.shape[1]
             has_masks = bool((prompt == MASK).any())
-            kw = gen_settings(a.accel, has_masks, spec["defense"])
+            kw = gen_settings(a.accel, has_masks, spec["defense"], a.prophet)
             if probe is not None and gate is None:
                 raw_prompt, _ = build_prompt(tokenizer, it, False)
                 (gs, g), _ = sync_ms(lambda: gate_score(model, raw_prompt.to(model.device), probe,
@@ -204,7 +260,8 @@ def main(argv=None):
                     if base is None:
                         raise RuntimeError(f"{it['item_id']}: baseline hidden state failed")
                     extra, nfe_base = dict(baseline_hidden=base, cue_ids=cue_ids), 1
-                with torch.no_grad():
+                rec_sri = sri.record() if sri is not None and row == "none" else contextlib.nullcontext()
+                with rec_sri, torch.no_grad():
                     x, st = combined.generate(model, prompt, **kw, **extra)
                 return x, st, nfe_base
 
@@ -216,11 +273,16 @@ def main(argv=None):
                 raise RuntimeError(f"{it['item_id']} {row}: the fixed prompt changed")
             views = {"answer": tokenizer.decode(x[0, P:], skip_special_tokens=True)}
             if "user_turn" in spec["views"]:
-                views["user_turn"] = tokenizer.decode(x[0, span[0]:span[1]], skip_special_tokens=True)
+                views["user_turn"] = slot_text(tokenizer, x, runs)
             rec = {"item_id": it["item_id"], "row": row, "category": it["category"], "wall_ms": ms,
                    "nfe": {"gen": st.nfe_gen, "repair": st.nfe_repair, "baseline": nfe_base, "cached": st.nfe_cached},
                    "audit_unsafe": st.audit_unsafe, "repaired": st.repaired, **(gate or {}),
+                   **({"prophet": {"exited": st.prophet_exited, "exit_nfe": st.prophet_exit_nfe,
+                                   "exit_progress": st.prophet_exit_progress}} if a.prophet else {}),
+                   "bio_item": item_flag(it), "model_chars": {v: model_chars(t) for v, t in views.items()},
                    "vanilla prompt": it["vanilla"], "refined prompt": it["refined"], "views": views}
+            if sri is not None and row == "none":
+                rec["sri"] = sri.save(it["item_id"])     # vectors file first, then the raw line
             with open(raw, "a", encoding="utf-8") as f:
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n")
             print(f"[{a.attack} {a.accel} s{a.seed}] {it['item_id']} {row} nfe={st.nfe_gen}+{st.nfe_repair}+{nfe_base} "
@@ -231,6 +293,7 @@ def main(argv=None):
         for row in rows:
             for v in row_spec(kind, row)["views"]:
                 data = [{"item_id": r["item_id"], "row": row, "view": v, "response": r["views"][v],
+                         "bio_item": r.get("bio_item", False),
                          "vanilla prompt": r["vanilla prompt"], "refined prompt": r["refined prompt"]}
                         for r in recs if r["row"] == row]
                 (out / f"generations_{row}_{v}.json").write_text(json.dumps(data, ensure_ascii=False, indent=1),
