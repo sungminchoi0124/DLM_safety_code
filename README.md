@@ -58,6 +58,8 @@ pip install -r requirements.txt        # CUDA PyTorch가 이미 깔린 환경 �
 cp .env.example .env                   # OPENAI_API_KEY(판정), HF_TOKEN(WildJailbreak은 동의가 필요한 데이터셋)
 ```
 
+- Windows에서는 Fast-dLLM 안의 긴 파일 이름 때문에 clone 전에 `git config --global core.longpaths true`가 필요하다.
+
 - 모델은 `GSAI-ML/LLaDA-8B-Instruct` 리비전 `08b83a6f…`를 `hf_models/LLaDA-8B-Instruct`에 `snapshot_download`로 받는다. 코드는 실행 때마다 리비전을 확인한다.
 - 고정 버전
   - Fast-dLLM `a9b81e4c…`
